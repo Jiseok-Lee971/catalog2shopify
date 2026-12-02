@@ -9,15 +9,10 @@
 }
 
 body {
-  background-color: #f5f2eb;
-  color: #1a1917;
+  background-color: #f7f3ea;
+  color: #191815;
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
-  background-image: radial-gradient(
-    rgba(26, 25, 23, 0.045) 0.75px,
-    transparent 0.75px
-  );
-  background-size: 20px 20px;
 }
 
 .font-editorial {
