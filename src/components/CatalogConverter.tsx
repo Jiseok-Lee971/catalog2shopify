@@ -562,7 +562,7 @@ export default function CatalogConverter() {
               ) : (
                 <>
                   <Download className="h-3.5 w-3.5" />
-                  전체 CSV 받기 ($9)
+                  전체 CSV 받기 ($5.99)
                 </>
               )}
             </button>
@@ -760,7 +760,7 @@ export default function CatalogConverter() {
                       나머지 상품도 전부 CSV로 정리할까요?
                     </h4>
                     <p className="mt-1 text-xs leading-relaxed text-[#6B665C]">
-                      파일당 $9 한 번만 결제합니다. 월 구독이나 계정 생성은
+                      파일당 $5.99 한 번만 결제합니다. 월 구독이나 계정 생성은
                       없습니다.
                     </p>
                   </div>
@@ -779,7 +779,7 @@ export default function CatalogConverter() {
                     </>
                   ) : (
                     <>
-                      <span>$9 단건 결제 후 전체 CSV 다운로드 (구독 없음)</span>
+                      <span>$5.99 단건 결제 후 전체 CSV 다운로드 (구독 없음)</span>
                       <ArrowRight className="h-4 w-4" />
                     </>
                   )}
@@ -862,7 +862,7 @@ export default function CatalogConverter() {
                   결제 금액 (1회 단건)
                 </dt>
                 <dd className="font-mono text-lg font-bold text-[#1E4D3B]">
-                  $9.00
+                  $5.99
                 </dd>
               </div>
             </dl>

@@ -8,7 +8,7 @@ export default function HomePage() {
         <div className="mx-auto flex max-w-5xl items-center justify-between px-5 py-4 sm:px-8">
           <div className="flex items-baseline gap-3">
             <span className="font-editorial text-xl font-bold tracking-tight text-[#1A1917]">
-              Catalog2Shopify
+              CatalogToCSV
             </span>
             <span className="hidden font-mono text-[11px] text-[#7D776C] sm:inline">
               도매 PDF → Shopify CSV 작업대
@@ -18,7 +18,7 @@ export default function HomePage() {
           <div className="flex items-center gap-4 font-mono text-xs text-[#4A463E]">
             <span className="hidden sm:inline">로그인 없음</span>
             <span className="rounded border border-[#D8D1C4] bg-[#FFFDF9] px-2.5 py-1 text-[#1E4D3B]">
-              파일당 $9 · 구독 없음
+              파일당 $5.99 · 구독 없음
             </span>
           </div>
         </div>
@@ -152,7 +152,7 @@ export default function HomePage() {
       <footer className="mt-14 border-t border-[#DFD8CA]">
         <div className="mx-auto flex max-w-5xl flex-col items-center justify-between gap-2 px-5 py-6 text-xs text-[#7D776C] sm:flex-row sm:px-8">
           <p className="font-editorial text-sm text-[#4A463E]">
-            Catalog2Shopify
+            CatalogToCSV
           </p>
           <p className="font-mono text-[11px]">
             Shopify Official CSV Spec · UTF-8 BOM · No Account Required
