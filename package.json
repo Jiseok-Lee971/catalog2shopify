@@ -12,6 +12,7 @@
   "dependencies": {
     "@ai-sdk/google": "latest",
     "@polar-sh/checkout": "^0.6.0",
+    "@vercel/analytics": "^2.0.1",
     "ai": "latest",
     "lucide-react": "latest",
     "next": "latest",
