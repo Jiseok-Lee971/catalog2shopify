@@ -54,7 +54,9 @@ export async function createPolarCheckout(params: {
   if (!response.ok) {
     const errText = await response.text();
     console.error("[polar] Checkout creation failed:", response.status, errText);
-    throw new Error("Failed to create Polar checkout session.");
+    throw new Error(
+      `Polar API error (${response.status}): ${errText.slice(0, 300)}`
+    );
   }
 
   const json = await response.json();
