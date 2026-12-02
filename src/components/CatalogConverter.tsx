@@ -17,6 +17,36 @@ import type { ProductData, VariantData } from "@/lib/schema";
 const MAX_FILE_SIZE_BYTES = 4 * 1024 * 1024; // 4MB
 const MARKUP_PRESETS = [1.5, 2.0, 2.5, 3.0];
 
+interface LemonSqueezyEvent {
+  event: string;
+  data?: {
+    order?: {
+      data?: {
+        id?: string | number;
+      };
+    };
+  };
+}
+
+declare global {
+  interface Window {
+    createLemonSqueezy?: () => void;
+    LemonSqueezy?: {
+      Setup: (config: {
+        eventHandler: (event: LemonSqueezyEvent) => void;
+      }) => void;
+      Url: {
+        Open: (url: string) => void;
+        Close: () => void;
+      };
+    };
+  }
+}
+
+interface CatalogConverterProps {
+  isPaymentLive?: boolean;
+}
+
 interface PreviewResponse {
   currency: string;
   products: ProductData[];
@@ -77,7 +107,9 @@ function getComputedRetail(
   return { price: null, isMsrp: false };
 }
 
-export default function CatalogConverter() {
+export default function CatalogConverter({
+  isPaymentLive = false,
+}: CatalogConverterProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -92,6 +124,7 @@ export default function CatalogConverter() {
 
   const [bypassPaymentForTest, setBypassPaymentForTest] = useState(false);
   const [isCheckoutModalOpen, setIsCheckoutModalOpen] = useState(false);
+  const [isOpeningCheckout, setIsOpeningCheckout] = useState(false);
   const [isDownloadingFull, setIsDownloadingFull] = useState(false);
   const [downloadSummary, setDownloadSummary] = useState<DownloadSummary | null>(
     null
@@ -216,76 +249,142 @@ export default function CatalogConverter() {
     }
   };
 
-  const triggerFullCsvDownload = async () => {
+  const triggerFullCsvDownload = useCallback(
+    async (orderId?: string) => {
+      if (!selectedFile) return;
+
+      setIsDownloadingFull(true);
+      setErrorMessage(null);
+
+      try {
+        const formData = new FormData();
+        formData.append("file", selectedFile);
+        formData.append("mode", "full");
+        formData.append("markupMultiplier", String(markupMultiplier));
+        if (orderId) {
+          formData.append("orderId", orderId);
+        }
+
+        const res = await fetch("/api/parse-pdf", {
+          method: "POST",
+          body: formData,
+        });
+
+        if (!res.ok) {
+          let errorText = "Failed to convert the full catalog to CSV.";
+          try {
+            const json = await res.json();
+            if (json?.error) errorText = json.error;
+          } catch {
+            // ignore JSON parse failure
+          }
+          throw new Error(errorText);
+        }
+
+        const blob = await res.blob();
+        const disposition = res.headers.get("Content-Disposition") || "";
+        const match = disposition.match(/filename="([^"]+)"/);
+        const downloadFileName =
+          match?.[1] ||
+          `${selectedFile.name.replace(/\.pdf$/i, "")}-shopify.csv`;
+
+        const productCount = res.headers.get("X-Product-Count");
+        const variantCount = res.headers.get("X-Variant-Count");
+
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = downloadFileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.URL.revokeObjectURL(url);
+
+        setIsCheckoutModalOpen(false);
+        setDownloadSummary({
+          fileName: downloadFileName,
+          productCount,
+          variantCount,
+        });
+      } catch (err) {
+        setIsCheckoutModalOpen(false);
+        setErrorMessage(
+          err instanceof Error
+            ? err.message
+            : "An error occurred while downloading the CSV."
+        );
+      } finally {
+        setIsDownloadingFull(false);
+      }
+    },
+    [markupMultiplier, selectedFile]
+  );
+
+  const handleDownloadCtaClick = async () => {
     if (!selectedFile) return;
 
-    setIsDownloadingFull(true);
+    if (!isPaymentLive && bypassPaymentForTest) {
+      void triggerFullCsvDownload();
+      return;
+    }
+
+    if (!isPaymentLive) {
+      setIsCheckoutModalOpen(true);
+      return;
+    }
+
+    setIsOpeningCheckout(true);
     setErrorMessage(null);
 
     try {
-      const formData = new FormData();
-      formData.append("file", selectedFile);
-      formData.append("mode", "full");
-      formData.append("markupMultiplier", String(markupMultiplier));
-
-      const res = await fetch("/api/parse-pdf", {
+      const res = await fetch("/api/checkout", {
         method: "POST",
-        body: formData,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fileName: selectedFile.name }),
       });
+
+      const data = await res.json();
 
       if (!res.ok) {
-        let errorText = "Failed to convert the full catalog to CSV.";
-        try {
-          const json = await res.json();
-          if (json?.error) errorText = json.error;
-        } catch {
-          // ignore JSON parse failure
-        }
-        throw new Error(errorText);
+        throw new Error(data?.error || "Could not open checkout.");
       }
 
-      const blob = await res.blob();
-      const disposition = res.headers.get("Content-Disposition") || "";
-      const match = disposition.match(/filename="([^"]+)"/);
-      const downloadFileName =
-        match?.[1] ||
-        `${selectedFile.name.replace(/\.pdf$/i, "")}-shopify.csv`;
+      if (data.mockMode || !data.checkoutUrl) {
+        setIsCheckoutModalOpen(true);
+        return;
+      }
 
-      const productCount = res.headers.get("X-Product-Count");
-      const variantCount = res.headers.get("X-Variant-Count");
+      window.createLemonSqueezy?.();
 
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = downloadFileName;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      window.URL.revokeObjectURL(url);
-
-      setIsCheckoutModalOpen(false);
-      setDownloadSummary({
-        fileName: downloadFileName,
-        productCount,
-        variantCount,
-      });
+      if (window.LemonSqueezy) {
+        window.LemonSqueezy.Setup({
+          eventHandler: (event) => {
+            if (event.event === "Checkout.Success") {
+              const orderId = event.data?.order?.data?.id;
+              window.LemonSqueezy?.Url.Close();
+              if (orderId) {
+                void triggerFullCsvDownload(String(orderId));
+              } else {
+                setErrorMessage(
+                  "Payment completed, but the order ID could not be read. Please contact support with your receipt."
+                );
+              }
+            }
+          },
+        });
+        window.LemonSqueezy.Url.Open(data.checkoutUrl);
+      } else {
+        // Fallback if lemon.js failed to load
+        window.open(data.checkoutUrl, "_blank", "noopener,noreferrer");
+      }
     } catch (err) {
-      setIsCheckoutModalOpen(false);
       setErrorMessage(
         err instanceof Error
           ? err.message
-          : "An error occurred while downloading the CSV."
+          : "Could not initialize Lemon Squeezy checkout."
       );
     } finally {
-      setIsDownloadingFull(false);
-    }
-  };
-
-  const handleDownloadCtaClick = () => {
-    if (bypassPaymentForTest) {
-      void triggerFullCsvDownload();
-    } else {
-      setIsCheckoutModalOpen(true);
+      setIsOpeningCheckout(false);
     }
   };
 
@@ -552,14 +651,19 @@ export default function CatalogConverter() {
 
             <button
               type="button"
-              onClick={handleDownloadCtaClick}
-              disabled={isDownloadingFull}
+              onClick={() => void handleDownloadCtaClick()}
+              disabled={isDownloadingFull || isOpeningCheckout}
               className="inline-flex items-center justify-center gap-2 rounded-md bg-[#1E4D3B] px-4 py-2.5 text-xs font-semibold text-[#FFFDF9] transition hover:bg-[#173B2D] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isDownloadingFull ? (
                 <>
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   Converting full PDF…
+                </>
+              ) : isOpeningCheckout ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  Opening checkout…
                 </>
               ) : (
                 <>
@@ -768,14 +872,19 @@ export default function CatalogConverter() {
 
                 <button
                   type="button"
-                  onClick={handleDownloadCtaClick}
-                  disabled={isDownloadingFull}
+                  onClick={() => void handleDownloadCtaClick()}
+                  disabled={isDownloadingFull || isOpeningCheckout}
                   className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-md bg-[#1E4D3B] px-5 py-3 text-sm font-semibold text-[#FFFDF9] transition hover:bg-[#173B2D] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {isDownloadingFull ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" />
                       Building your full Shopify CSV…
+                    </>
+                  ) : isOpeningCheckout ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Opening secure checkout…
                     </>
                   ) : (
                     <>
@@ -785,21 +894,23 @@ export default function CatalogConverter() {
                   )}
                 </button>
 
-                <label
-                  htmlFor="mvp-bypass-toggle"
-                  className="mt-3 flex cursor-pointer items-center justify-center gap-2 text-xs text-[#6B665C] hover:text-[#1A1917]"
-                >
-                  <input
-                    id="mvp-bypass-toggle"
-                    type="checkbox"
-                    checked={bypassPaymentForTest}
-                    onChange={(e) => setBypassPaymentForTest(e.target.checked)}
-                    className="h-3.5 w-3.5 rounded border-[#C7BFAF] accent-[#1E4D3B]"
-                  />
-                  <span>
-                    MVP test mode: skip checkout modal and download CSV directly
-                  </span>
-                </label>
+                {!isPaymentLive && (
+                  <label
+                    htmlFor="mvp-bypass-toggle"
+                    className="mt-3 flex cursor-pointer items-center justify-center gap-2 text-xs text-[#6B665C] hover:text-[#1A1917]"
+                  >
+                    <input
+                      id="mvp-bypass-toggle"
+                      type="checkbox"
+                      checked={bypassPaymentForTest}
+                      onChange={(e) => setBypassPaymentForTest(e.target.checked)}
+                      className="h-3.5 w-3.5 rounded border-[#C7BFAF] accent-[#1E4D3B]"
+                    />
+                    <span>
+                      MVP test mode: skip checkout modal and download CSV directly
+                    </span>
+                  </label>
+                )}
               </div>
             </div>
           </div>

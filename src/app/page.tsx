@@ -1,6 +1,9 @@
 import Link from "next/link";
 import CatalogConverter from "@/components/CatalogConverter";
 import { CONTACT_EMAIL } from "@/components/LegalLayout";
+import { isLemonSqueezyConfigured } from "@/lib/lemonsqueezy";
+
+export const dynamic = "force-dynamic";
 
 export default function HomePage() {
   return (
@@ -73,7 +76,7 @@ export default function HomePage() {
         </section>
 
         {/* Interactive Converter Workbench */}
-        <CatalogConverter />
+        <CatalogConverter isPaymentLive={isLemonSqueezyConfigured()} />
 
         {/* Maker's Note & Practical Checklist */}
         <section className="mt-16 border-t border-[#DFD8CA] pt-12">

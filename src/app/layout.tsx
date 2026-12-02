@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import { Inter, JetBrains_Mono, Newsreader } from "next/font/google";
 import "./globals.css";
 
@@ -39,6 +40,10 @@ export default function RootLayout({
     >
       <body className="min-h-screen bg-[#F5F2EB] text-[#1A1917] antialiased selection:bg-[#1E4D3B]/15 selection:text-[#1E4D3B]">
         {children}
+        <Script
+          src="https://app.lemonsqueezy.com/js/lemon.js"
+          strategy="lazyOnload"
+        />
       </body>
     </html>
   );

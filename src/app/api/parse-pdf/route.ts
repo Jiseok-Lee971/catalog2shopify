@@ -9,6 +9,10 @@ import {
 import { buildUserPrompt, SYSTEM_PROMPT, type ParseMode } from "@/lib/prompt";
 import { convertToShopifyCsv } from "@/lib/toShopifyCsv";
 import { sliceFirstPages, splitPdfIntoChunks } from "@/lib/splitPdf";
+import {
+  isLemonSqueezyConfigured,
+  verifyLemonOrder,
+} from "@/lib/lemonsqueezy";
 
 export const maxDuration = 60;
 
@@ -230,6 +234,29 @@ export async function POST(request: Request) {
           variantCount,
         },
       });
+    }
+
+    // Full mode: verify Lemon Squeezy payment when configured
+    if (isLemonSqueezyConfigured()) {
+      const orderIdEntry = formData.get("orderId");
+      if (typeof orderIdEntry !== "string" || !orderIdEntry.trim()) {
+        return NextResponse.json(
+          { error: "Payment verification required before full CSV export." },
+          { status: 402 }
+        );
+      }
+
+      const verification = await verifyLemonOrder(orderIdEntry);
+      if (!verification.valid) {
+        return NextResponse.json(
+          {
+            error:
+              verification.reason ||
+              "Could not verify your Lemon Squeezy payment.",
+          },
+          { status: 402 }
+        );
+      }
     }
 
     // Full mode: split into 10-page chunks and extract in parallel
