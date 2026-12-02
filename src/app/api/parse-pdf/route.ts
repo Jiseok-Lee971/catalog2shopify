@@ -136,7 +136,7 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           error:
-            "서버에 GOOGLE_GENERATIVE_AI_API_KEY 환경변수가 설정되지 않았습니다. .env.local 파일을 확인해 주세요.",
+            "Server configuration error: GOOGLE_GENERATIVE_AI_API_KEY is not set.",
         },
         { status: 500 }
       );
@@ -149,7 +149,7 @@ export async function POST(request: Request) {
 
     if (!(fileEntry instanceof File)) {
       return NextResponse.json(
-        { error: "PDF 파일을 업로드해 주세요." },
+        { error: "Please upload a PDF file." },
         { status: 400 }
       );
     }
@@ -158,14 +158,14 @@ export async function POST(request: Request) {
     const isPdfExt = fileEntry.name.toLowerCase().endsWith(".pdf");
     if (!isPdfMime && !isPdfExt) {
       return NextResponse.json(
-        { error: "PDF 형식(.pdf)의 파일만 지원합니다." },
+        { error: "Only PDF files (.pdf) are supported." },
         { status: 400 }
       );
     }
 
     if (fileEntry.size === 0) {
       return NextResponse.json(
-        { error: "비어 있는 파일입니다. 올바른 PDF 카탈로그를 업로드해 주세요." },
+        { error: "The uploaded file is empty. Please upload a valid PDF catalog." },
         { status: 400 }
       );
     }
@@ -174,7 +174,7 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           error:
-            "MVP 단계에서는 4MB 이하의 PDF 파일만 지원합니다. 파일 크기를 줄이거나 페이지를 분할해 주세요.",
+            "Files must be 4MB or smaller. Please compress or split your PDF and try again.",
         },
         { status: 413 }
       );
@@ -189,7 +189,7 @@ export async function POST(request: Request) {
 
     if (!Number.isFinite(parsedMarkup) || parsedMarkup <= 0 || parsedMarkup > 100) {
       return NextResponse.json(
-        { error: "마진 배수는 0보다 크고 100 이하의 숫자여야 합니다." },
+        { error: "Markup multiplier must be a number between 0.1 and 100." },
         { status: 400 }
       );
     }
@@ -198,7 +198,7 @@ export async function POST(request: Request) {
 
     if (!isPdfMagicHeader(pdfBytes)) {
       return NextResponse.json(
-        { error: "유효한 PDF 파일이 아닙니다. 파일 형식을 확인해 주세요." },
+        { error: "Invalid PDF file format. Please check your file and try again." },
         { status: 400 }
       );
     }
@@ -279,11 +279,11 @@ export async function POST(request: Request) {
     const message =
       error instanceof Error
         ? error.message
-        : "PDF 분석 중 알 수 없는 오류가 발생했습니다.";
+        : "An unknown error occurred while parsing the PDF.";
 
     return NextResponse.json(
       {
-        error: "PDF 데이터를 추출하는 중 오류가 발생했습니다.",
+        error: "Failed to extract product data from the PDF.",
         details: message,
       },
       { status: 500 }

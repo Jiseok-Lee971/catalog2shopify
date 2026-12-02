@@ -30,7 +30,7 @@ export default function LegalLayout({
             href="/"
             className="font-mono text-xs text-[#4A463E] hover:text-[#1A1917]"
           >
-            ← 작업대로 돌아가기
+            ← Back to Workbench
           </Link>
         </div>
       </header>

@@ -121,7 +121,7 @@ export default function CatalogConverter() {
           const detailText = payload?.details ? ` (${payload.details})` : "";
           throw new Error(
             (payload?.error ||
-              "PDF 미리보기 추출 중 오류가 발생했습니다. 다시 시도해 주세요.") +
+              "Something went wrong while extracting the preview. Please try again.") +
               detailText
           );
         }
@@ -129,9 +129,7 @@ export default function CatalogConverter() {
         setPreviewData(payload as PreviewResponse);
       } catch (err) {
         setErrorMessage(
-          err instanceof Error
-            ? err.message
-            : "알 수 없는 오류가 발생했습니다."
+          err instanceof Error ? err.message : "An unexpected error occurred."
         );
       } finally {
         setIsLoadingPreview(false);
@@ -151,20 +149,22 @@ export default function CatalogConverter() {
         file.name.toLowerCase().endsWith(".pdf");
 
       if (!isPdf) {
-        setErrorMessage("PDF 파일(.pdf)만 업로드할 수 있습니다.");
+        setErrorMessage("Only PDF files (.pdf) are supported.");
         return;
       }
 
       if (file.size === 0) {
-        setErrorMessage("비어 있는 파일입니다. 올바른 PDF 파일을 선택해 주세요.");
+        setErrorMessage(
+          "This file appears to be empty. Please upload a valid PDF catalog."
+        );
         return;
       }
 
       if (file.size > MAX_FILE_SIZE_BYTES) {
         setErrorMessage(
-          `파일 크기(${formatFileSize(
+          `File size (${formatFileSize(
             file.size
-          )})가 MVP 제한(4MB)을 초과했습니다. 4MB 이하의 PDF 파일을 업로드해 주세요.`
+          )}) exceeds the 4MB limit. Please compress or split your PDF and try again.`
         );
         return;
       }
@@ -234,7 +234,7 @@ export default function CatalogConverter() {
       });
 
       if (!res.ok) {
-        let errorText = "전체 CSV 변환 중 오류가 발생했습니다.";
+        let errorText = "Failed to convert the full catalog to CSV.";
         try {
           const json = await res.json();
           if (json?.error) errorText = json.error;
@@ -274,7 +274,7 @@ export default function CatalogConverter() {
       setErrorMessage(
         err instanceof Error
           ? err.message
-          : "CSV 다운로드 중 오류가 발생했습니다."
+          : "An error occurred while downloading the CSV."
       );
     } finally {
       setIsDownloadingFull(false);
@@ -302,7 +302,7 @@ export default function CatalogConverter() {
             <span>WORKBENCH · SHOPIFY CSV v2026</span>
           </div>
           <span className="font-mono text-[11px]">
-            PDF 전용 · 최대 4MB · 파일 미저장
+            PDF only · Max 4MB · Files never stored
           </span>
         </div>
 
@@ -311,14 +311,14 @@ export default function CatalogConverter() {
           <div className="mb-6 flex flex-col gap-3.5 border-b border-dashed border-[#DFD8CA] pb-6 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider text-[#6B665C]">
-                01. 소매가 마진 배수
+                01. Retail Markup Multiplier
               </label>
               <p className="mt-1 text-sm text-[#4A463E]">
-                MSRP가 없는 상품은{" "}
+                Items without an MSRP are priced at{" "}
                 <span className="font-mono font-semibold text-[#1A1917] underline decoration-[#1E4D3B]/40 decoration-2 underline-offset-4">
-                  도매가 × {markupMultiplier.toFixed(2).replace(/\.00$/, ".0")}
+                  Wholesale × {markupMultiplier.toFixed(2).replace(/\.00$/, ".0")}
                 </span>
-                으로 계산합니다.
+                .
               </p>
             </div>
 
@@ -342,13 +342,13 @@ export default function CatalogConverter() {
               })}
 
               <div className="flex items-center rounded-md border border-[#D8D1C4] bg-white px-2.5 py-1 focus-within:border-[#1E4D3B] focus-within:ring-2 focus-within:ring-[#1E4D3B]/15">
-                <span className="mr-1.5 text-[11px] text-[#6B665C]">직접</span>
+                <span className="mr-1.5 text-[11px] text-[#6B665C]">Custom</span>
                 <input
                   type="number"
                   step="0.1"
                   min="0.1"
                   max="100"
-                  aria-label="마진 배수 직접 입력"
+                  aria-label="Custom markup multiplier"
                   value={customMarkupInput}
                   onChange={(e) => handleCustomMarkupChange(e.target.value)}
                   className="w-12 bg-transparent text-right font-mono text-xs font-semibold text-[#1A1917] outline-none"
@@ -364,10 +364,10 @@ export default function CatalogConverter() {
           <div>
             <div className="mb-2.5 flex items-baseline justify-between">
               <span className="text-xs font-semibold uppercase tracking-wider text-[#6B665C]">
-                02. 도매상 PDF 올려놓기
+                02. Upload Wholesale PDF
               </span>
               <span className="text-xs text-[#6B665C]">
-                올리면 상위 5개 상품이 바로 펼쳐집니다
+                Free preview of the first 5 products starts immediately
               </span>
             </div>
 
@@ -427,7 +427,7 @@ export default function CatalogConverter() {
                       className="inline-flex items-center gap-1.5 rounded-md border border-[#D8D1C4] bg-white px-3 py-1.5 text-xs font-medium text-[#1A1917] transition hover:border-[#1A1917]/40"
                     >
                       <RefreshCw className="h-3.5 w-3.5" />
-                      다시 읽기
+                      Re-run preview
                     </button>
                     <button
                       type="button"
@@ -438,7 +438,7 @@ export default function CatalogConverter() {
                       className="inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-medium text-[#6B665C] transition hover:bg-[#EDE8DD] hover:text-[#1A1917]"
                     >
                       <X className="h-3.5 w-3.5" />
-                      비우기
+                      Clear
                     </button>
                   </div>
                 </div>
@@ -448,11 +448,11 @@ export default function CatalogConverter() {
                     <Upload className="h-4.5 w-4.5" />
                   </div>
                   <p className="text-sm font-semibold text-[#1A1917]">
-                    도매 카탈로그나 단가표 PDF를 여기로 끌어오세요
+                    Drop your supplier catalog or price sheet PDF here
                   </p>
                   <p className="mt-1 text-xs text-[#6B665C]">
-                    또는 클릭해서 파일 선택 · 표 형식이든 줄글 안내문이든
-                    괜찮습니다
+                    Or click to browse · Works on tables, lookbooks, and
+                    narrative line sheets
                   </p>
                 </>
               )}
@@ -467,7 +467,7 @@ export default function CatalogConverter() {
             >
               <AlertCircle className="mt-0.5 h-4.5 w-4.5 shrink-0 text-[#B8532A]" />
               <div className="flex-1">
-                <p className="font-semibold">파일을 읽는 도중 막혔습니다</p>
+                <p className="font-semibold">Could not process this file</p>
                 <p className="mt-0.5 text-xs leading-relaxed text-[#8E3A23]">
                   {errorMessage}
                 </p>
@@ -476,7 +476,7 @@ export default function CatalogConverter() {
                 type="button"
                 onClick={() => setErrorMessage(null)}
                 className="rounded p-1 text-[#8E3A23] hover:bg-[#F7E2DC]"
-                aria-label="오류 닫기"
+                aria-label="Dismiss error"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -488,7 +488,9 @@ export default function CatalogConverter() {
             <div className="mt-5 flex items-start gap-3 rounded-lg border border-[#1E4D3B]/30 bg-[#EEF5F1] p-4 text-sm text-[#173A2C]">
               <Check className="mt-0.5 h-4.5 w-4.5 shrink-0 text-[#1E4D3B]" />
               <div className="flex-1">
-                <p className="font-semibold">CSV 파일이 내려받아졌습니다.</p>
+                <p className="font-semibold">
+                  Your Shopify CSV has been downloaded.
+                </p>
                 <p className="mt-0.5 text-xs text-[#2B5846]">
                   <span className="font-mono font-semibold">
                     {downloadSummary.fileName}
@@ -497,15 +499,15 @@ export default function CatalogConverter() {
                     downloadSummary.variantCount && (
                       <>
                         {" "}
-                        — 총 {downloadSummary.productCount}개 상품 (
-                        {downloadSummary.variantCount}개 옵션 행)
+                        — {downloadSummary.productCount} products (
+                        {downloadSummary.variantCount} variant rows)
                       </>
                     )}
                 </p>
                 <p className="mt-1 text-xs text-[#436C5B]">
-                  Shopify 관리자 → Products → Import에서 바로 올리시면 됩니다.
-                  안전하게 <span className="font-mono">draft</span> 상태로
-                  들어갑니다.
+                  Go to Shopify Admin → Products → Import and upload this file.
+                  Products import safely as{" "}
+                  <span className="font-mono">draft</span>.
                 </p>
               </div>
             </div>
@@ -518,11 +520,11 @@ export default function CatalogConverter() {
         <div className="rounded-xl border border-[#D8D1C4] bg-[#FFFDF9] px-6 py-10 text-center">
           <Loader2 className="mx-auto mb-3.5 h-6 w-6 animate-spin text-[#1E4D3B]" />
           <p className="font-editorial text-lg font-semibold text-[#1A1917]">
-            카탈로그를 한 줄씩 읽고 옵션을 묶는 중입니다…
+            Reading your catalog and grouping variants…
           </p>
           <p className="mt-1.5 text-xs text-[#6B665C]">
-            색상·사이즈 그룹화, 앞자리 0 바코드 보존, 최소 수량 도매가 확인까지
-            보통 5~15초 정도 걸립니다.
+            Matching colors &amp; sizes, preserving leading-zero SKUs, and
+            checking tiered wholesale prices (usually 5–15 seconds).
           </p>
         </div>
       )}
@@ -535,7 +537,7 @@ export default function CatalogConverter() {
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="font-editorial text-lg font-semibold text-[#1A1917]">
-                  추출 미리보기 · 상위 {previewData.stats.productCount}개 상품
+                  Free Preview · First {previewData.stats.productCount} Products
                 </h3>
                 <span className="rounded border border-[#D8D1C4] bg-white px-2 py-0.5 font-mono text-[11px] font-medium text-[#4A463E]">
                   {previewData.stats.variantCount} rows
@@ -557,12 +559,12 @@ export default function CatalogConverter() {
               {isDownloadingFull ? (
                 <>
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  전체 변환 중…
+                  Converting full PDF…
                 </>
               ) : (
                 <>
                   <Download className="h-3.5 w-3.5" />
-                  전체 CSV 받기 ($5.99)
+                  Export Full CSV ($5.99)
                 </>
               )}
             </button>
@@ -571,8 +573,8 @@ export default function CatalogConverter() {
           {/* Data Table */}
           {previewData.products.length === 0 ? (
             <div className="p-10 text-center text-sm text-[#6B665C]">
-              이 PDF에서는 상품 목록을 찾지 못했습니다. 가격표나 상품 설명이
-              담긴 문서인지 확인해 주세요.
+              No products were found in this PDF. Please make sure the document
+              contains product names and pricing details.
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -696,7 +698,7 @@ export default function CatalogConverter() {
                               </span>
                               {retail.isMsrp && (
                                 <span className="mt-0.5 font-mono text-[10px] font-medium text-[#B8532A]">
-                                  MSRP 적용
+                                  MSRP used
                                 </span>
                               )}
                             </div>
@@ -751,19 +753,17 @@ export default function CatalogConverter() {
 
             <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-t from-[#F5F2EB] via-[#F5F2EB]/90 to-transparent p-4">
               <div className="w-full max-w-lg rounded-xl border border-[#D8D1C4] bg-[#FFFDF9] p-6 shadow-md">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div>
-                    <p className="font-mono text-[11px] uppercase tracking-wider text-[#B8532A]">
-                      Full Catalog Export
-                    </p>
-                    <h4 className="font-editorial mt-0.5 text-lg font-semibold text-[#1A1917]">
-                      나머지 상품도 전부 CSV로 정리할까요?
-                    </h4>
-                    <p className="mt-1 text-xs leading-relaxed text-[#6B665C]">
-                      파일당 $5.99 한 번만 결제합니다. 월 구독이나 계정 생성은
-                      없습니다.
-                    </p>
-                  </div>
+                <div>
+                  <p className="font-mono text-[11px] uppercase tracking-wider text-[#B8532A]">
+                    Full Catalog Export
+                  </p>
+                  <h4 className="font-editorial mt-0.5 text-lg font-semibold text-[#1A1917]">
+                    Ready to export the entire catalog?
+                  </h4>
+                  <p className="mt-1 text-xs leading-relaxed text-[#6B665C]">
+                    Pay $5.99 once for this file. No recurring subscription, no
+                    account needed.
+                  </p>
                 </div>
 
                 <button
@@ -775,11 +775,11 @@ export default function CatalogConverter() {
                   {isDownloadingFull ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" />
-                      전체 페이지를 CSV로 만드는 중…
+                      Building your full Shopify CSV…
                     </>
                   ) : (
                     <>
-                      <span>$5.99 단건 결제 후 전체 CSV 다운로드 (구독 없음)</span>
+                      <span>Unlock Full CSV — $5.99 One-Time</span>
                       <ArrowRight className="h-4 w-4" />
                     </>
                   )}
@@ -797,7 +797,7 @@ export default function CatalogConverter() {
                     className="h-3.5 w-3.5 rounded border-[#C7BFAF] accent-[#1E4D3B]"
                   />
                   <span>
-                    MVP 테스트 모드: 결제 창 건너뛰고 바로 전체 CSV 내려받기
+                    MVP test mode: skip checkout modal and download CSV directly
                   </span>
                 </label>
               </div>
@@ -818,13 +818,13 @@ export default function CatalogConverter() {
             <div className="flex items-start justify-between border-b border-[#E7E1D5] pb-4">
               <div>
                 <p className="font-mono text-[11px] uppercase tracking-wider text-[#1E4D3B]">
-                  Order Summary · Mock Checkout
+                  Order Summary · Test Checkout
                 </p>
                 <h3
                   id="checkout-modal-title"
                   className="font-editorial mt-0.5 text-lg font-semibold text-[#1A1917]"
                 >
-                  전체 Shopify CSV 단건 결제
+                  Full Shopify CSV Export
                 </h3>
               </div>
               <button
@@ -832,7 +832,7 @@ export default function CatalogConverter() {
                 disabled={isDownloadingFull}
                 onClick={() => setIsCheckoutModalOpen(false)}
                 className="rounded p-1 text-[#6B665C] hover:bg-[#F0ECE2] hover:text-[#1A1917] disabled:opacity-50"
-                aria-label="닫기"
+                aria-label="Close modal"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -840,26 +840,26 @@ export default function CatalogConverter() {
 
             <dl className="mt-4 space-y-2.5 text-sm">
               <div className="flex items-center justify-between">
-                <dt className="text-[#6B665C]">파일명</dt>
+                <dt className="text-[#6B665C]">File</dt>
                 <dd className="max-w-[210px] truncate font-mono text-xs font-medium text-[#1A1917]">
                   {selectedFile?.name}
                 </dd>
               </div>
               <div className="flex items-center justify-between">
-                <dt className="text-[#6B665C]">적용 마진 배수</dt>
+                <dt className="text-[#6B665C]">Retail markup</dt>
                 <dd className="font-mono text-xs font-medium text-[#1A1917]">
                   {markupMultiplier.toFixed(2).replace(/\.00$/, ".0")}x
                 </dd>
               </div>
               <div className="flex items-center justify-between">
-                <dt className="text-[#6B665C]">CSV 인코딩</dt>
+                <dt className="text-[#6B665C]">Format</dt>
                 <dd className="font-mono text-xs text-[#1A1917]">
-                  UTF-8 BOM (Shopify 공식 17컬럼)
+                  Shopify Official CSV (UTF-8 BOM)
                 </dd>
               </div>
               <div className="flex items-center justify-between border-t border-dashed border-[#DFD8CA] pt-3">
                 <dt className="font-semibold text-[#1A1917]">
-                  결제 금액 (1회 단건)
+                  Total (one-time, no subscription)
                 </dt>
                 <dd className="font-mono text-lg font-bold text-[#1E4D3B]">
                   $5.99
@@ -868,8 +868,8 @@ export default function CatalogConverter() {
             </dl>
 
             <p className="mt-4 rounded-md border border-[#E7DCC8] bg-[#FAF4E8] px-3 py-2 text-xs leading-relaxed text-[#7A5424]">
-              현재 MVP 테스트 모드입니다. 실제 카드 결제는 이뤄지지 않으며,
-              추후 Lemon Squeezy 웹훅으로 교체될 예정입니다.
+              Preview checkout mode: no real charge is made yet. Live Lemon
+              Squeezy checkout is being connected shortly.
             </p>
 
             <div className="mt-5 flex gap-2.5">
@@ -879,7 +879,7 @@ export default function CatalogConverter() {
                 onClick={() => setIsCheckoutModalOpen(false)}
                 className="flex-1 rounded-md border border-[#D8D1C4] bg-white px-4 py-2.5 text-xs font-medium text-[#4A463E] hover:border-[#1A1917]/40 disabled:opacity-50"
               >
-                돌아가기
+                Cancel
               </button>
               <button
                 type="button"
@@ -890,12 +890,12 @@ export default function CatalogConverter() {
                 {isDownloadingFull ? (
                   <>
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    CSV 생성 중…
+                    Generating CSV…
                   </>
                 ) : (
                   <>
                     <Download className="h-3.5 w-3.5" />
-                    테스트 결제 완료 & 다운로드
+                    Complete Test &amp; Download CSV
                   </>
                 )}
               </button>
