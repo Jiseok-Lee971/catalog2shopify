@@ -1,14 +1,12 @@
 import { NextResponse } from "next/server";
-import {
-  createLemonCheckout,
-  isLemonSqueezyConfigured,
-} from "@/lib/lemonsqueezy";
+import { createPolarCheckout, isPolarConfigured } from "@/lib/polar";
 
 export async function POST(request: Request) {
   try {
-    if (!isLemonSqueezyConfigured()) {
+    if (!isPolarConfigured()) {
       return NextResponse.json({
         mockMode: true,
+        checkoutId: null,
         checkoutUrl: null,
       });
     }
@@ -23,10 +21,19 @@ export async function POST(request: Request) {
       // Optional JSON body
     }
 
-    const { checkoutUrl } = await createLemonCheckout({ fileName });
+    const origin =
+      request.headers.get("origin") ||
+      process.env.NEXT_PUBLIC_APP_URL ||
+      "https://www.catalogtocsv.com";
+
+    const { checkoutId, checkoutUrl } = await createPolarCheckout({
+      fileName,
+      embedOrigin: origin,
+    });
 
     return NextResponse.json({
       mockMode: false,
+      checkoutId,
       checkoutUrl,
     });
   } catch (error: unknown) {

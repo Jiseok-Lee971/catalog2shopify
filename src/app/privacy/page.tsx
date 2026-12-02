@@ -45,7 +45,7 @@ export default function PrivacyPage() {
             to perform structured product extraction.
           </li>
           <li>
-            <strong>Lemon Squeezy:</strong> Handles checkout, billing details,
+            <strong>Polar:</strong> Handles checkout, billing details,
             and global tax compliance as our Merchant of Record. We do not see
             or store your payment card numbers.
           </li>

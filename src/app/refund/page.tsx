@@ -47,7 +47,7 @@ export default function RefundPage() {
           >
             {CONTACT_EMAIL}
           </a>{" "}
-          with your Lemon Squeezy order receipt number and a brief note about
+          with your Polar order receipt number and a brief note about
           the issue. Refunds are typically processed within 2 business days back
           to your original payment method.
         </p>

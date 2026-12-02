@@ -17,32 +17,6 @@ import type { ProductData, VariantData } from "@/lib/schema";
 const MAX_FILE_SIZE_BYTES = 4 * 1024 * 1024; // 4MB
 const MARKUP_PRESETS = [1.5, 2.0, 2.5, 3.0];
 
-interface LemonSqueezyEvent {
-  event: string;
-  data?: {
-    order?: {
-      data?: {
-        id?: string | number;
-      };
-    };
-  };
-}
-
-declare global {
-  interface Window {
-    createLemonSqueezy?: () => void;
-    LemonSqueezy?: {
-      Setup: (config: {
-        eventHandler: (event: LemonSqueezyEvent) => void;
-      }) => void;
-      Url: {
-        Open: (url: string) => void;
-        Close: () => void;
-      };
-    };
-  }
-}
-
 interface CatalogConverterProps {
   isPaymentLive?: boolean;
 }
@@ -250,7 +224,7 @@ export default function CatalogConverter({
   };
 
   const triggerFullCsvDownload = useCallback(
-    async (orderId?: string) => {
+    async (checkoutId?: string) => {
       if (!selectedFile) return;
 
       setIsDownloadingFull(true);
@@ -261,8 +235,8 @@ export default function CatalogConverter({
         formData.append("file", selectedFile);
         formData.append("mode", "full");
         formData.append("markupMultiplier", String(markupMultiplier));
-        if (orderId) {
-          formData.append("orderId", orderId);
+        if (checkoutId) {
+          formData.append("checkoutId", checkoutId);
         }
 
         const res = await fetch("/api/parse-pdf", {
@@ -349,39 +323,28 @@ export default function CatalogConverter({
         throw new Error(data?.error || "Could not open checkout.");
       }
 
-      if (data.mockMode || !data.checkoutUrl) {
+      if (data.mockMode || !data.checkoutUrl || !data.checkoutId) {
         setIsCheckoutModalOpen(true);
         return;
       }
 
-      window.createLemonSqueezy?.();
+      const { PolarEmbedCheckout } = await import("@polar-sh/checkout/embed");
+      const checkout = await PolarEmbedCheckout.create(data.checkoutUrl, {
+        theme: "light",
+      });
 
-      if (window.LemonSqueezy) {
-        window.LemonSqueezy.Setup({
-          eventHandler: (event) => {
-            if (event.event === "Checkout.Success") {
-              const orderId = event.data?.order?.data?.id;
-              window.LemonSqueezy?.Url.Close();
-              if (orderId) {
-                void triggerFullCsvDownload(String(orderId));
-              } else {
-                setErrorMessage(
-                  "Payment completed, but the order ID could not be read. Please contact support with your receipt."
-                );
-              }
-            }
-          },
-        });
-        window.LemonSqueezy.Url.Open(data.checkoutUrl);
-      } else {
-        // Fallback if lemon.js failed to load
-        window.open(data.checkoutUrl, "_blank", "noopener,noreferrer");
-      }
+      let triggered = false;
+      checkout.addEventListener("success", () => {
+        if (triggered) return;
+        triggered = true;
+        checkout.close();
+        void triggerFullCsvDownload(String(data.checkoutId));
+      });
     } catch (err) {
       setErrorMessage(
         err instanceof Error
           ? err.message
-          : "Could not initialize Lemon Squeezy checkout."
+          : "Could not initialize Polar checkout."
       );
     } finally {
       setIsOpeningCheckout(false);
@@ -979,8 +942,8 @@ export default function CatalogConverter({
             </dl>
 
             <p className="mt-4 rounded-md border border-[#E7DCC8] bg-[#FAF4E8] px-3 py-2 text-xs leading-relaxed text-[#7A5424]">
-              Preview checkout mode: no real charge is made yet. Live Lemon
-              Squeezy checkout is being connected shortly.
+              Preview checkout mode: no real charge is made yet. Live Polar
+              checkout activates automatically once configured.
             </p>
 
             <div className="mt-5 flex gap-2.5">

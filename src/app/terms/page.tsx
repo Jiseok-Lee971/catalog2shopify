@@ -32,7 +32,7 @@ export default function TermsPage() {
           Full catalog CSV export is billed as a one-time payment of{" "}
           <strong>$5.99 USD per file</strong> with no recurring subscription.
           All payments are securely processed by{" "}
-          <strong>Lemon Squeezy</strong> as our Merchant of Record.
+          <strong>Polar</strong> as our Merchant of Record.
         </p>
       </section>
 

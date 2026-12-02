@@ -9,10 +9,7 @@ import {
 import { buildUserPrompt, SYSTEM_PROMPT, type ParseMode } from "@/lib/prompt";
 import { convertToShopifyCsv } from "@/lib/toShopifyCsv";
 import { sliceFirstPages, splitPdfIntoChunks } from "@/lib/splitPdf";
-import {
-  isLemonSqueezyConfigured,
-  verifyLemonOrder,
-} from "@/lib/lemonsqueezy";
+import { isPolarConfigured, verifyPolarCheckout } from "@/lib/polar";
 
 export const maxDuration = 60;
 
@@ -236,23 +233,22 @@ export async function POST(request: Request) {
       });
     }
 
-    // Full mode: verify Lemon Squeezy payment when configured
-    if (isLemonSqueezyConfigured()) {
-      const orderIdEntry = formData.get("orderId");
-      if (typeof orderIdEntry !== "string" || !orderIdEntry.trim()) {
+    // Full mode: verify Polar payment when configured
+    if (isPolarConfigured()) {
+      const checkoutIdEntry = formData.get("checkoutId");
+      if (typeof checkoutIdEntry !== "string" || !checkoutIdEntry.trim()) {
         return NextResponse.json(
           { error: "Payment verification required before full CSV export." },
           { status: 402 }
         );
       }
 
-      const verification = await verifyLemonOrder(orderIdEntry);
+      const verification = await verifyPolarCheckout(checkoutIdEntry);
       if (!verification.valid) {
         return NextResponse.json(
           {
             error:
-              verification.reason ||
-              "Could not verify your Lemon Squeezy payment.",
+              verification.reason || "Could not verify your Polar payment.",
           },
           { status: 402 }
         );
