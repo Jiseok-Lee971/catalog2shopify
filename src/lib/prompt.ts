@@ -32,8 +32,8 @@ Follow every rule strictly:
 export function buildUserPrompt(mode: ParseMode): string {
   if (mode === "preview") {
     return [
-      "Extract ONLY the first 5 distinct parent products (along with all of their variants) from the attached wholesale PDF catalog/price sheet.",
-      "Do not extract more than 5 parent products in preview mode.",
+      "Extract up to the first 15 distinct parent products (along with all of their variants) from the attached wholesale PDF catalog/price sheet.",
+      "Stop after 15 distinct parent products if the document contains more.",
       "Follow all schema and data integrity rules strictly.",
     ].join(" ");
   }

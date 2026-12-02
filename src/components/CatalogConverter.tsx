@@ -29,6 +29,9 @@ interface PreviewResponse {
   stats: {
     productCount: number;
     variantCount: number;
+    totalDetected?: number;
+    lockedCount?: number;
+    hasMoreBeyondSample?: boolean;
   };
 }
 
@@ -621,8 +624,8 @@ export default function CatalogConverter({
           </h1>
 
           <p className="font-editorial mt-5 max-w-[440px] text-[18px] leading-[1.5] text-[#2F2D28]">
-            Group variants, keep SKUs intact, and preview your first 5 products
-            free.
+            Group variants, keep SKUs intact, and preview up to 30% of your
+            catalog free.
           </p>
 
           {/* Dashed Dropzone Box */}
@@ -844,10 +847,13 @@ export default function CatalogConverter({
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="font-editorial text-xl font-bold text-[#1A4735]">
-                  Free Preview · First {previewData.stats.productCount} Products
+                  Free Preview · {previewData.stats.productCount} of{" "}
+                  {previewData.stats.totalDetected ??
+                    previewData.stats.productCount}
+                  {previewData.stats.hasMoreBeyondSample ? "+" : ""} Products
                 </h3>
                 <span className="rounded border border-[#D8D1C4] bg-white px-2 py-0.5 font-mono text-[11px] font-medium text-[#4A463E]">
-                  {previewData.stats.variantCount} rows
+                  30% preview · {previewData.stats.variantCount} rows
                 </span>
               </div>
               <p className="mt-0.5 font-mono text-[11px] text-[#6B665C]">
@@ -889,7 +895,10 @@ export default function CatalogConverter({
               contains product names and pricing details.
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <div
+              className="select-none overflow-x-auto"
+              onCopy={(e) => e.preventDefault()}
+            >
               <table className="w-full border-collapse text-left text-sm">
                 <thead>
                   <tr className="border-b border-[#E2DBD0] bg-[#EFECE3]/70 font-mono text-[11px] uppercase tracking-wider text-[#5A554C]">
@@ -1067,14 +1076,20 @@ export default function CatalogConverter({
               <div className="w-full max-w-lg rounded-xl border border-[#D8D1C4] bg-[#FFFDF9] p-6 shadow-md">
                 <div>
                   <p className="font-mono text-[11px] uppercase tracking-wider text-[#7E2B27]">
-                    Full Catalog Export
+                    {previewData.stats.lockedCount &&
+                    previewData.stats.lockedCount > 0
+                      ? `${previewData.stats.lockedCount}${
+                          previewData.stats.hasMoreBeyondSample ? "+" : ""
+                        } more products locked`
+                      : "Full Catalog Export"}
                   </p>
                   <h4 className="font-editorial mt-0.5 text-xl font-bold text-[#191815]">
-                    Ready to export the entire catalog?
+                    Unlock all products &amp; download the Shopify CSV
                   </h4>
                   <p className="mt-1 text-xs leading-relaxed text-[#6B665C]">
-                    Pay $5.99 once for this file. No recurring subscription, no
-                    account needed.
+                    Pay $5.99 once for this file. Includes every product,
+                    variant, HTML description, tags, and weight in official
+                    17-column Shopify CSV format.
                   </p>
                 </div>
 

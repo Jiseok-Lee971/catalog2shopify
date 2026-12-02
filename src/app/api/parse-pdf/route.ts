@@ -207,19 +207,29 @@ export async function POST(request: Request) {
     const modelId = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 
     if (mode === "preview") {
-      const previewBytes = await sliceFirstPages(pdfBytes, PAGES_PER_CHUNK);
+      const previewSlice = await sliceFirstPages(pdfBytes, PAGES_PER_CHUNK);
       const extracted = await extractChunk(
-        previewBytes,
+        previewSlice.bytes,
         fileEntry.name,
         "preview",
         modelId
       );
 
-      const previewProducts = extracted.products.slice(0, 5);
+      const totalDetected = extracted.products.length;
+      const previewLimit =
+        totalDetected <= 1
+          ? totalDetected
+          : Math.max(1, Math.min(5, Math.round(totalDetected * 0.3)));
+
+      // Only send the unlocked 30% subset over the network; keep locked items off the wire
+      const previewProducts = extracted.products.slice(0, previewLimit);
       const variantCount = previewProducts.reduce(
         (acc, p) => acc + p.variants.length,
         0
       );
+      const lockedCount = Math.max(0, totalDetected - previewProducts.length);
+      const hasMoreBeyondSample =
+        previewSlice.wasTruncated || totalDetected >= 15;
 
       return NextResponse.json({
         currency: extracted.currency || "USD",
@@ -229,6 +239,9 @@ export async function POST(request: Request) {
         stats: {
           productCount: previewProducts.length,
           variantCount,
+          totalDetected,
+          lockedCount,
+          hasMoreBeyondSample,
         },
       });
     }

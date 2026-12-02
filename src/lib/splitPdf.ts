@@ -47,6 +47,12 @@ export async function splitPdfIntoChunks(
   }
 }
 
+export interface PreviewSliceResult {
+  bytes: Uint8Array;
+  totalPages: number;
+  wasTruncated: boolean;
+}
+
 /**
  * Slices only the first `maxPages` pages for preview mode so large catalogs
  * do not waste input tokens on pages that will not be shown in preview.
@@ -54,7 +60,7 @@ export async function splitPdfIntoChunks(
 export async function sliceFirstPages(
   pdfBytes: Uint8Array,
   maxPages = 10
-): Promise<Uint8Array> {
+): Promise<PreviewSliceResult> {
   try {
     const srcDoc = await PDFDocument.load(pdfBytes, {
       ignoreEncryption: true,
@@ -62,7 +68,7 @@ export async function sliceFirstPages(
     const totalPages = srcDoc.getPageCount();
 
     if (totalPages <= maxPages) {
-      return pdfBytes;
+      return { bytes: pdfBytes, totalPages, wasTruncated: false };
     }
 
     const pageIndices = Array.from({ length: maxPages }, (_, idx) => idx);
@@ -70,9 +76,13 @@ export async function sliceFirstPages(
     const copiedPages = await previewDoc.copyPages(srcDoc, pageIndices);
     copiedPages.forEach((page) => previewDoc.addPage(page));
 
-    return await previewDoc.save();
+    return {
+      bytes: await previewDoc.save(),
+      totalPages,
+      wasTruncated: true,
+    };
   } catch (err) {
     console.warn("[sliceFirstPages] Fallback to full PDF:", err);
-    return pdfBytes;
+    return { bytes: pdfBytes, totalPages: 0, wasTruncated: false };
   }
 }
