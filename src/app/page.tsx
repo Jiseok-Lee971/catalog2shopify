@@ -1,4 +1,6 @@
+import Link from "next/link";
 import CatalogConverter from "@/components/CatalogConverter";
+import { CONTACT_EMAIL } from "@/components/LegalLayout";
 
 export default function HomePage() {
   return (
@@ -150,13 +152,32 @@ export default function HomePage() {
       </main>
 
       <footer className="mt-14 border-t border-[#DFD8CA]">
-        <div className="mx-auto flex max-w-5xl flex-col items-center justify-between gap-2 px-5 py-6 text-xs text-[#7D776C] sm:flex-row sm:px-8">
-          <p className="font-editorial text-sm text-[#4A463E]">
-            CatalogToCSV
-          </p>
-          <p className="font-mono text-[11px]">
-            Shopify Official CSV Spec · UTF-8 BOM · No Account Required
-          </p>
+        <div className="mx-auto flex max-w-5xl flex-col items-center justify-between gap-3 px-5 py-6 text-xs text-[#7D776C] sm:flex-row sm:px-8">
+          <div className="flex items-center gap-3">
+            <p className="font-editorial text-sm text-[#4A463E]">
+              CatalogToCSV
+            </p>
+            <span className="hidden font-mono text-[11px] sm:inline">
+              · Shopify Official CSV Spec · UTF-8 BOM
+            </span>
+          </div>
+          <nav className="flex flex-wrap items-center justify-center gap-4">
+            <Link href="/terms" className="hover:text-[#1A1917]">
+              Terms
+            </Link>
+            <Link href="/privacy" className="hover:text-[#1A1917]">
+              Privacy
+            </Link>
+            <Link href="/refund" className="hover:text-[#1A1917]">
+              Refund Policy
+            </Link>
+            <a
+              href={`mailto:${CONTACT_EMAIL}`}
+              className="font-mono hover:text-[#1A1917]"
+            >
+              {CONTACT_EMAIL}
+            </a>
+          </nav>
         </div>
       </footer>
     </div>
