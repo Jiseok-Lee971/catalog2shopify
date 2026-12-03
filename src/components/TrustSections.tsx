@@ -68,15 +68,16 @@ const COMPARISON_ROWS: { label: string; chat: string; ours: string }[] = [
 export function WhyNotGenericAi() {
   return (
     <section className="mt-14 border-t border-[#D7D0C1] pt-12">
-      <p className="font-mono text-[11px] uppercase tracking-widest text-[#7E2B27]">
-        Why not a general AI chat?
-      </p>
-      <h2 className="font-editorial mt-1 text-[28px] font-bold leading-tight text-[#191815]">
-        Built for one job: a CSV Shopify accepts on the first try
+      <h2 className="font-editorial text-[28px] font-bold leading-tight text-[#191815]">
+        Why not just paste the PDF into a chat tool?
       </h2>
+      <p className="mt-2 max-w-[640px] text-[15px] leading-relaxed text-[#3F3C36]">
+        For a one-page list, that can work. For a real catalog, here is where
+        the two differ.
+      </p>
 
       <div className="mt-6 overflow-hidden rounded-lg border border-[#D8D1C4] bg-[#FFFDF9]">
-        <div className="hidden grid-cols-12 border-b border-[#DCD5C7] bg-[#EFECE3] px-4 py-2.5 font-mono text-[11px] font-semibold text-[#3F3C36] sm:grid">
+        <div className="hidden grid-cols-12 border-b border-[#DCD5C7] bg-[#EFECE3] px-4 py-2.5 text-[13px] font-semibold text-[#3F3C36] sm:grid">
           <span className="col-span-2" />
           <span className="col-span-5">Pasting into a chat tool</span>
           <span className="col-span-5 text-[#1A4735]">CatalogToCSV</span>
@@ -85,21 +86,19 @@ export function WhyNotGenericAi() {
           {COMPARISON_ROWS.map((row) => (
             <div
               key={row.label}
-              className="grid gap-1.5 px-4 py-3 text-[13px] leading-relaxed sm:grid-cols-12 sm:gap-0"
+              className="grid gap-1.5 px-4 py-3 text-[14px] leading-relaxed sm:grid-cols-12 sm:gap-0"
             >
               <span className="font-semibold text-[#191815] sm:col-span-2">
                 {row.label}
               </span>
               <span className="text-[#6B665C] sm:col-span-5 sm:pr-4">
-                <span className="font-mono text-[10px] uppercase text-[#9A9385] sm:hidden">
-                  Chat ·{" "}
+                <span className="font-medium text-[#9A9385] sm:hidden">
+                  Chat tool:{" "}
                 </span>
                 {row.chat}
               </span>
               <span className="text-[#1A4735] sm:col-span-5">
-                <span className="font-mono text-[10px] uppercase sm:hidden">
-                  Ours ·{" "}
-                </span>
+                <span className="font-medium sm:hidden">CatalogToCSV: </span>
                 {row.ours}
               </span>
             </div>

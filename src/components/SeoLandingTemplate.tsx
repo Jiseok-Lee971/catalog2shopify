@@ -80,7 +80,7 @@ export default function SeoLandingTemplate({
           </Link>
 
           <span className="font-editorial text-[15px] italic text-[#3F3C36]">
-            No account needed · Up to 25 MB
+            No account needed
           </span>
         </header>
 
@@ -95,7 +95,7 @@ export default function SeoLandingTemplate({
 
           {/* Tailored Use-Case Breakdown */}
           <section className="mt-14 border-t border-[#D7D0C1] pt-12">
-            <p className="font-mono text-[11px] uppercase tracking-widest text-[#7E2B27]">
+            <p className="text-[15px] font-medium text-[#7E2B27]">
               {config.eyebrow}
             </p>
             <h2 className="font-editorial mt-1.5 text-[28px] font-bold text-[#191815]">

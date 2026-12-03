@@ -49,10 +49,10 @@ export default function OpenGraphImage() {
               maxWidth: 1000,
             }}
           >
-            Wholesale PDF catalogs → Shopify-ready CSVs
+            Turn wholesale PDF catalogs into Shopify-ready CSVs
           </div>
           <div style={{ fontSize: 30, color: "#3F3C36" }}>
-            Variants grouped · SKUs intact · Free preview · $5.99 per file
+            Variants grouped, SKUs kept intact. Free preview, $5.99 per file.
           </div>
         </div>
 

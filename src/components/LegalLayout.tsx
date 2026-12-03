@@ -37,7 +37,7 @@ export default function LegalLayout({
 
       <main className="mx-auto max-w-4xl px-5 py-12 sm:px-8">
         <div className="rounded-xl border border-[#D8D1C4] bg-[#FFFDF9] p-7 shadow-2xs sm:p-10">
-          <p className="font-mono text-[11px] uppercase tracking-widest text-[#B8532A]">
+          <p className="text-[14px] font-medium text-[#B8532A]">
             {eyebrow}
           </p>
           <h1 className="font-editorial mt-2 text-2xl font-bold text-[#1A1917] sm:text-3xl">

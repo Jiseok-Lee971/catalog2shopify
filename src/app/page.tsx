@@ -11,6 +11,17 @@ import { isPolarConfigured } from "@/lib/polar";
 
 export const dynamic = "force-dynamic";
 
+// Copied from an actual full extraction of public/sample-wholesale-line-sheet.pdf
+// (13 products, 27 variants). Prices use the default rules: 2x cost, or MSRP when listed.
+const SHOWCASE_ROWS = [
+  { title: "Kyoto Ceramic Pour-Over Dripper", options: "Matte White, 1-2 Cup", sku: "00340-WHT-S", barcode: "", cost: "16.50", price: "33.00", grams: "" },
+  { title: "", options: "Matte White, 3-4 Cup", sku: "00340-WHT-L", barcode: "", cost: "19.50", price: "39.00", grams: "" },
+  { title: "", options: "Raw Terracotta, 1-2 Cup", sku: "00340-TER-S", barcode: "", cost: "16.50", price: "33.00", grams: "" },
+  { title: "", options: "Raw Terracotta, 3-4 Cup", sku: "00340-TER-L", barcode: "", cost: "19.50", price: "39.00", grams: "" },
+  { title: "Alpine Merino Beanie", options: "Forest Green", sku: "00912-GRN", barcode: "007410091201", cost: "14.25", price: "34.00", grams: "99.22" },
+  { title: "", options: "Navy", sku: "00912-NVY", barcode: "007410091202", cost: "14.25", price: "34.00", grams: "99.22" },
+];
+
 function BrandMark({ className = "h-6 w-6" }: { className?: string }) {
   return (
     <svg
@@ -86,314 +97,168 @@ export default function HomePage() {
         <main className="flex-1 py-10 sm:py-14">
           <CatalogConverter isPaymentLive={isPolarConfigured()} />
 
-          {/* Zero-cost Static Real Conversion Example Showcase */}
+          {/* Real output from the sample line sheet (measured, not mocked) */}
           <section className="mt-14 border-t border-[#D7D0C1] pt-12">
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-              <div>
-                <p className="font-mono text-[11px] uppercase tracking-widest text-[#7E2B27]">
-                  Complex Unstructured PDF → Clean 17-Column Shopify CSV
-                </p>
-                <h2 className="font-editorial mt-1 text-[28px] font-bold leading-tight text-[#191815]">
-                  Even messy narrative line sheets &amp; 20-page catalogs
-                </h2>
-              </div>
-              <span className="inline-flex w-fit items-center rounded border border-[#D7D0C1] bg-[#FFFDF9] px-2.5 py-1 font-mono text-[11px] text-[#1A4735]">
-                20 pages · 80 products · 180 variants → ~28s
-              </span>
-            </div>
+            <h2 className="font-editorial text-[28px] font-bold leading-tight text-[#191815]">
+              A real run on our sample line sheet
+            </h2>
+            <p className="mt-2 max-w-[640px] text-[15px] leading-relaxed text-[#3F3C36]">
+              We put the 3-page sample through CatalogToCSV. It found 13
+              products and 27 variants in about 10 seconds. Below is part of
+              page 1 and the rows it produced.{" "}
+              <a
+                href="/sample-wholesale-line-sheet.pdf"
+                target="_blank"
+                rel="noopener"
+                className="font-medium text-[#1A4735] underline decoration-[#1A4735]/40 underline-offset-2 hover:decoration-[#1A4735]"
+              >
+                Open the sample PDF
+              </a>
+            </p>
 
-            <div className="mt-6 grid gap-5 lg:grid-cols-12">
-              {/* Left: Messy Unstructured Supplier PDF Excerpt */}
-              <div className="flex flex-col justify-between rounded-lg border border-[#D8D1C4] bg-[#F1E9D8] p-5 shadow-[0_6px_20px_-14px_rgba(25,24,21,0.2)] lg:col-span-5">
+            <div className="mt-6 flex flex-col gap-5">
+              {/* Top: excerpt of the sample PDF */}
+              <div className="rounded-lg border border-[#D8D1C4] bg-[#F1E9D8] p-5 shadow-[0_6px_20px_-14px_rgba(25,24,21,0.2)]">
                 <div>
-                  <div className="flex items-center justify-between border-b border-[#C9BFA9] pb-2">
-                    <span className="font-editorial text-[13px] italic text-[#3F3A32]">
-                      Input · Unstructured supplier brochure PDF
-                    </span>
-                    <span className="font-mono text-[10px] text-[#7D776C]">
-                      20 PAGES · MIXED LAYOUT
-                    </span>
-                  </div>
+                  <p className="border-b border-[#C9BFA9] pb-2 font-editorial text-[14px] italic text-[#3F3A32]">
+                    From page 1 of the sample PDF
+                  </p>
 
-                  {/* Distractor Noise */}
-                  <div className="mt-3 rounded border border-dashed border-[#C7BBA4] bg-[#EAE0CC]/70 px-2.5 py-1.5 font-mono text-[10px] leading-relaxed text-[#7A7264] line-through decoration-[#B8532A]/40">
-                    Opening order min $300.00 · Free shipping over $1,000 · Net
-                    30 · Visit Booth #412 at NY NOW!
-                  </div>
+                  <p className="mt-3 rounded border border-dashed border-[#C7BBA4] bg-[#EAE0CC]/70 px-3 py-2 text-[13px] leading-relaxed text-[#7A7264] line-through decoration-[#B8532A]/40">
+                    Opening order minimum $300.00. Free freight on orders over
+                    $1,000. Net 30 for approved accounts. Visit us at Booth #412!
+                  </p>
 
-                  {/* Narrative Prose Block 1: Scattered 2x2 Options */}
-                  <div className="mt-3 rounded bg-[#FAF6EC]/90 p-3 text-[11.5px] leading-relaxed text-[#33302A]">
-                    <p className="font-sans text-[11.5px] font-bold uppercase tracking-wide text-[#7E2B27]">
+                  <div className="mt-3 grid gap-2.5 md:grid-cols-2">
+                  <div className="rounded bg-[#FAF6EC]/90 p-3.5">
+                    <p className="text-[13px] font-bold uppercase tracking-wide text-[#7E2B27]">
                       Artisan Coffee Collection
                     </p>
-                    <p className="mt-1 font-editorial text-[12.5px]">
-                      “Our{" "}
+                    <p className="mt-1 font-editorial text-[15px] leading-relaxed text-[#33302A]">
+                      Our{" "}
                       <strong className="font-semibold text-[#191815]">
                         Kyoto Ceramic Pour-Over Dripper
                       </strong>{" "}
-                      comes in two finishes and two sizes. In{" "}
-                      <span className="underline decoration-[#1A4735]/40">
-                        Matte White
-                      </span>
-                      , the 1–2 Cup (code{" "}
-                      <span className="font-mono text-[11px]">00340-WHT-S</span>
-                      ) is $16.50, while 3–4 Cup (
-                      <span className="font-mono text-[11px]">00340-WHT-L</span>
-                      ) is $19.50. In{" "}
-                      <span className="underline decoration-[#1A4735]/40">
-                        Raw Terracotta
-                      </span>
-                      , 1–2 Cup (
-                      <span className="font-mono text-[11px]">00340-TER-S</span>
-                      ) is $16.50 and 3–4 Cup (
-                      <span className="font-mono text-[11px]">00340-TER-L</span>
-                      ) is $19.50. No barcode or MSRP.”
+                      comes in two finishes and two sizes. In Matte White, the
+                      1-2 Cup (code <span className="font-mono">00340-WHT-S</span>)
+                      is $16.50, while the 3-4 Cup (
+                      <span className="font-mono">00340-WHT-L</span>) is
+                      $19.50. In Raw Terracotta, the 1-2 Cup (
+                      <span className="font-mono">00340-TER-S</span>) is $16.50
+                      and the 3-4 Cup (
+                      <span className="font-mono">00340-TER-L</span>) is $19.50.
                     </p>
                   </div>
 
-                  {/* Narrative Prose Block 2: Tiered Pricing + Imperial Weight + Leading-Zero UPC */}
-                  <div className="mt-2.5 rounded bg-[#FAF6EC]/90 p-3 text-[11.5px] leading-relaxed text-[#33302A]">
-                    <p className="font-sans text-[11.5px] font-bold uppercase tracking-wide text-[#7E2B27]">
+                  <div className="rounded bg-[#FAF6EC]/90 p-3.5">
+                    <p className="text-[13px] font-bold uppercase tracking-wide text-[#7E2B27]">
                       Winter Knitwear
                     </p>
-                    <p className="mt-1 font-editorial text-[12.5px]">
-                      “
+                    <p className="mt-1 font-editorial text-[15px] leading-relaxed text-[#33302A]">
+                      The{" "}
                       <strong className="font-semibold text-[#191815]">
                         Alpine Merino Beanie
                       </strong>{" "}
-                      in Forest Green (
-                      <span className="font-mono text-[11px]">00912-GRN</span>,
-                      UPC{" "}
-                      <span className="font-mono text-[11px]">
-                        007410091201
-                      </span>
-                      ) &amp; Navy (
-                      <span className="font-mono text-[11px]">00912-NVY</span>,
-                      UPC{" "}
-                      <span className="font-mono text-[11px]">
-                        007410091202
-                      </span>
-                      ).{" "}
-                      <span className="font-semibold">
-                        $14.25 for 6–23 pcs
-                      </span>
-                      , dropping to $12.00 for 24+. MSRP $34.00. Weighs{" "}
-                      <span className="font-semibold">3.5 oz</span>.”
+                      comes in Forest Green (
+                      <span className="font-mono">00912-GRN</span>, UPC{" "}
+                      <span className="font-mono">007410091201</span>) and Navy
+                      (<span className="font-mono">00912-NVY</span>, UPC{" "}
+                      <span className="font-mono">007410091202</span>). $14.25
+                      per piece for 6-23 pcs, dropping to $12.00 for 24+. MSRP
+                      $34.00. Weighs 3.5 oz.
                     </p>
+                  </div>
                   </div>
                 </div>
 
-                <div className="mt-4 grid grid-cols-2 gap-1.5 border-t border-dashed border-[#C9BFA9] pt-3 font-mono text-[10.5px] text-[#4A463E]">
-                  <span>✓ Noise &amp; promos ignored</span>
-                  <span>✓ 2×2 prose matrix grouped</span>
-                  <span>✓ 3.5 oz → 99.22 g converted</span>
-                  <span>✓ MOQ tier ($14.25) picked</span>
-                </div>
+                <p className="mt-4 border-t border-dashed border-[#C9BFA9] pt-3 text-[13px] leading-relaxed text-[#4A463E]">
+                  It skipped the order terms, grouped the dripper&apos;s
+                  finishes and sizes into one product, used the 6-23 piece
+                  price as cost, kept the leading zeros in the UPCs, and turned
+                  3.5 oz into 99.22 g.
+                </p>
               </div>
 
-              {/* Right: Official Shopify CSV Spreadsheet Output */}
-              <div className="flex flex-col justify-between overflow-hidden rounded-lg border border-[#D8D1C4] bg-[#FFFDF9] shadow-[0_8px_24px_-16px_rgba(25,24,21,0.18)] lg:col-span-7">
+              {/* Bottom: the rows CatalogToCSV produced */}
+              <div className="overflow-hidden rounded-lg border border-[#D8D1C4] bg-[#FFFDF9] shadow-[0_8px_24px_-16px_rgba(25,24,21,0.18)]">
                 <div>
-                  <div className="flex items-center justify-between border-b border-[#E2DBD0] bg-[#FAF7F0] px-4 py-2.5">
-                    <span className="font-mono text-[11px] font-semibold text-[#1A4735]">
-                      alder-pine-2026-shopify.csv
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2DBD0] bg-[#FAF7F0] px-4 py-2.5">
+                    <span className="font-mono text-[13px] font-semibold text-[#1A4735]">
+                      sample-wholesale-line-sheet-shopify.csv
                     </span>
-                    <span className="font-mono text-[10.5px] text-[#6B665C]">
-                      UTF-8 BOM · 2.0x markup · 0 import errors
+                    <span className="text-[13px] text-[#6B665C]">
+                      Default rules: 2x markup, MSRP when listed
                     </span>
                   </div>
 
                   <div className="overflow-x-auto">
-                    <table className="w-full border-collapse text-left font-mono text-[10.5px] tabular-nums">
+                    <table className="w-full border-collapse text-left text-[13px] tabular-nums">
                       <thead>
                         <tr className="border-b border-[#DCD5C7] bg-[#EFECE3] text-[#3F3C36]">
-                          <th className="whitespace-nowrap px-2.5 py-2 font-semibold">
+                          <th className="whitespace-nowrap px-3 py-2 font-semibold">
                             Title
                           </th>
-                          <th className="whitespace-nowrap px-2.5 py-2 font-semibold">
-                            URL handle
+                          <th className="whitespace-nowrap px-3 py-2 font-semibold">
+                            Options
                           </th>
-                          <th className="whitespace-nowrap px-2.5 py-2 font-semibold">
-                            Option1 / Option2
+                          <th className="whitespace-nowrap px-3 py-2 font-semibold">
+                            SKU
                           </th>
-                          <th className="whitespace-nowrap px-2.5 py-2 font-semibold">
-                            SKU / Barcode
-                          </th>
-                          <th className="whitespace-nowrap px-2.5 py-2 text-right font-semibold">
-                            Price
-                          </th>
-                          <th className="whitespace-nowrap px-2.5 py-2 text-right font-semibold">
+                          <th className="whitespace-nowrap px-3 py-2 text-right font-semibold">
                             Cost
                           </th>
-                          <th className="whitespace-nowrap px-2.5 py-2 text-right font-semibold">
-                            Weight(g)
+                          <th className="whitespace-nowrap px-3 py-2 text-right font-semibold">
+                            Price
+                          </th>
+                          <th className="whitespace-nowrap px-3 py-2 text-right font-semibold">
+                            Grams
                           </th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[#ECE7DC] text-[#191815]">
-                        <tr className="bg-[#FFFDF9]">
-                          <td className="whitespace-nowrap px-2.5 py-2 font-sans font-semibold">
-                            Kyoto Ceramic Dripper
-                          </td>
-                          <td className="whitespace-nowrap px-2.5 py-2 text-[#1A4735]">
-                            kyoto-ceramic-dripper
-                          </td>
-                          <td className="whitespace-nowrap px-2.5 py-2">
-                            Finish: Matte White · Size: 1-2 Cup
-                          </td>
-                          <td className="whitespace-nowrap px-2.5 py-2">
-                            00340-WHT-S
-                          </td>
-                          <td className="whitespace-nowrap px-2.5 py-2 text-right font-semibold">
-                            33.00
-                          </td>
-                          <td className="whitespace-nowrap px-2.5 py-2 text-right text-[#6B665C]">
-                            16.50
-                          </td>
-                          <td className="whitespace-nowrap px-2.5 py-2 text-right text-[#B0A99B]">
-                            —
-                          </td>
-                        </tr>
-                        <tr className="bg-[#FAF8F2]">
-                          <td className="whitespace-nowrap px-2.5 py-2 italic text-[#B0A99B]">
-                            (blank)
-                          </td>
-                          <td className="whitespace-nowrap px-2.5 py-2 text-[#1A4735]">
-                            kyoto-ceramic-dripper
-                          </td>
-                          <td className="whitespace-nowrap px-2.5 py-2">
-                            Matte White · 3-4 Cup
-                          </td>
-                          <td className="whitespace-nowrap px-2.5 py-2">
-                            00340-WHT-L
-                          </td>
-                          <td className="whitespace-nowrap px-2.5 py-2 text-right font-semibold">
-                            39.00
-                          </td>
-                          <td className="whitespace-nowrap px-2.5 py-2 text-right text-[#6B665C]">
-                            19.50
-                          </td>
-                          <td className="whitespace-nowrap px-2.5 py-2 text-right text-[#B0A99B]">
-                            —
-                          </td>
-                        </tr>
-                        <tr className="bg-[#FAF8F2]">
-                          <td className="whitespace-nowrap px-2.5 py-2 italic text-[#B0A99B]">
-                            (blank)
-                          </td>
-                          <td className="whitespace-nowrap px-2.5 py-2 text-[#1A4735]">
-                            kyoto-ceramic-dripper
-                          </td>
-                          <td className="whitespace-nowrap px-2.5 py-2">
-                            Raw Terracotta · 1-2 Cup
-                          </td>
-                          <td className="whitespace-nowrap px-2.5 py-2">
-                            00340-TER-S
-                          </td>
-                          <td className="whitespace-nowrap px-2.5 py-2 text-right font-semibold">
-                            33.00
-                          </td>
-                          <td className="whitespace-nowrap px-2.5 py-2 text-right text-[#6B665C]">
-                            16.50
-                          </td>
-                          <td className="whitespace-nowrap px-2.5 py-2 text-right text-[#B0A99B]">
-                            —
-                          </td>
-                        </tr>
-                        <tr className="bg-[#FAF8F2]">
-                          <td className="whitespace-nowrap px-2.5 py-2 italic text-[#B0A99B]">
-                            (blank)
-                          </td>
-                          <td className="whitespace-nowrap px-2.5 py-2 text-[#1A4735]">
-                            kyoto-ceramic-dripper
-                          </td>
-                          <td className="whitespace-nowrap px-2.5 py-2">
-                            Raw Terracotta · 3-4 Cup
-                          </td>
-                          <td className="whitespace-nowrap px-2.5 py-2">
-                            00340-TER-L
-                          </td>
-                          <td className="whitespace-nowrap px-2.5 py-2 text-right font-semibold">
-                            39.00
-                          </td>
-                          <td className="whitespace-nowrap px-2.5 py-2 text-right text-[#6B665C]">
-                            19.50
-                          </td>
-                          <td className="whitespace-nowrap px-2.5 py-2 text-right text-[#B0A99B]">
-                            —
-                          </td>
-                        </tr>
-                        <tr className="border-t border-[#D7D0C1] bg-[#FFFDF9]">
-                          <td className="whitespace-nowrap px-2.5 py-2 font-sans font-semibold">
-                            Alpine Merino Beanie
-                          </td>
-                          <td className="whitespace-nowrap px-2.5 py-2 text-[#1A4735]">
-                            alpine-merino-beanie
-                          </td>
-                          <td className="whitespace-nowrap px-2.5 py-2">
-                            Color: Forest Green
-                          </td>
-                          <td className="whitespace-nowrap px-2.5 py-2">
-                            00912-GRN
-                            <span className="block text-[9.5px] text-[#7D776C]">
-                              007410091201
-                            </span>
-                          </td>
-                          <td className="whitespace-nowrap px-2.5 py-2 text-right font-semibold text-[#7E2B27]">
-                            34.00
-                            <span className="block text-[9px] font-normal">
-                              MSRP
-                            </span>
-                          </td>
-                          <td className="whitespace-nowrap px-2.5 py-2 text-right text-[#6B665C]">
-                            14.25
-                          </td>
-                          <td className="whitespace-nowrap px-2.5 py-2 text-right text-[#1A4735]">
-                            99.22
-                          </td>
-                        </tr>
-                        <tr className="bg-[#FAF8F2]">
-                          <td className="whitespace-nowrap px-2.5 py-2 italic text-[#B0A99B]">
-                            (blank)
-                          </td>
-                          <td className="whitespace-nowrap px-2.5 py-2 text-[#1A4735]">
-                            alpine-merino-beanie
-                          </td>
-                          <td className="whitespace-nowrap px-2.5 py-2">
-                            Navy
-                          </td>
-                          <td className="whitespace-nowrap px-2.5 py-2">
-                            00912-NVY
-                            <span className="block text-[9.5px] text-[#7D776C]">
-                              007410091202
-                            </span>
-                          </td>
-                          <td className="whitespace-nowrap px-2.5 py-2 text-right font-semibold text-[#7E2B27]">
-                            34.00
-                            <span className="block text-[9px] font-normal">
-                              MSRP
-                            </span>
-                          </td>
-                          <td className="whitespace-nowrap px-2.5 py-2 text-right text-[#6B665C]">
-                            14.25
-                          </td>
-                          <td className="whitespace-nowrap px-2.5 py-2 text-right text-[#1A4735]">
-                            99.22
-                          </td>
-                        </tr>
+                        {SHOWCASE_ROWS.map((row) => (
+                          <tr
+                            key={row.sku}
+                            className={
+                              row.title
+                                ? "border-t border-[#D7D0C1] bg-[#FFFDF9]"
+                                : "bg-[#FAF8F2]"
+                            }
+                          >
+                            <td className="whitespace-nowrap px-3 py-2 font-semibold">
+                              {row.title}
+                            </td>
+                            <td className="whitespace-nowrap px-3 py-2">
+                              {row.options}
+                            </td>
+                            <td className="whitespace-nowrap px-3 py-2 font-mono">
+                              {row.sku}
+                              {row.barcode && (
+                                <span className="block text-[12px] text-[#6B665C]">
+                                  {row.barcode}
+                                </span>
+                              )}
+                            </td>
+                            <td className="whitespace-nowrap px-3 py-2 text-right text-[#6B665C]">
+                              {row.cost}
+                            </td>
+                            <td className="whitespace-nowrap px-3 py-2 text-right font-semibold">
+                              {row.price}
+                            </td>
+                            <td className="whitespace-nowrap px-3 py-2 text-right text-[#6B665C]">
+                              {row.grams}
+                            </td>
+                          </tr>
+                        ))}
                       </tbody>
                     </table>
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E2DBD0] bg-[#FAF7F0] px-4 py-2.5 text-[11px] text-[#5A554C]">
-                  <span className="font-mono text-[#1A4735]">
-                    … + 174 more variant rows cleanly formatted across 20 pages
-                  </span>
-                  <span className="font-editorial italic text-[#6B665C]">
-                    Imports safely as Draft
-                  </span>
-                </div>
+                <p className="border-t border-[#E2DBD0] bg-[#FAF7F0] px-4 py-2.5 text-[13px] text-[#5A554C]">
+                  Plus 21 more rows for the other 11 products. Every row
+                  imports as Draft.
+                </p>
               </div>
             </div>
           </section>

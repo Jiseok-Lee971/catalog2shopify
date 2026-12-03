@@ -332,7 +332,7 @@ function ExamplePaperCollage() {
         </span>
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute top-2.5 right-9 font-mono text-[11px] text-[#9C9280]/70"
+          className="pointer-events-none absolute top-2.5 right-9 font-mono text-[12px] text-[#9C9280]/70"
         >
           +
         </span>
@@ -356,7 +356,7 @@ function ExamplePaperCollage() {
               <div className="flex items-baseline justify-between border-b border-[#C6BBA6] pb-1">
                 <span className="font-editorial text-[14px]">Forest</span>
                 <span className="font-mono text-[12px] tracking-tight">
-                  00912-FOR
+                  00912-GRN
                 </span>
               </div>
               <div className="flex items-baseline justify-between border-b border-[#C6BBA6] pb-1">
@@ -396,7 +396,7 @@ function ExamplePaperCollage() {
         <div className="mt-3 overflow-hidden">
           <table className="w-full border-collapse text-left text-[12.5px] tabular-nums">
             <thead>
-              <tr className="border-y border-[#DCD5C7] bg-[#EFECE3] font-sans text-[11.5px] font-semibold text-[#2A2824]">
+              <tr className="border-y border-[#DCD5C7] bg-[#EFECE3] font-sans text-[12.5px] font-semibold text-[#2A2824]">
                 <th className="px-2.5 py-1.5">Color</th>
                 <th className="px-2.5 py-1.5">SKU</th>
                 <th className="px-2.5 py-1.5 text-right">Cost</th>
@@ -408,8 +408,8 @@ function ExamplePaperCollage() {
                 <td className="px-2.5 py-2 font-editorial text-[13.5px]">
                   Forest
                 </td>
-                <td className="px-2.5 py-2 font-mono text-[11.5px]">
-                  00912-FOR
+                <td className="px-2.5 py-2 font-mono text-[12.5px]">
+                  00912-GRN
                 </td>
                 <td className="px-2.5 py-2 text-right font-mono text-[12px]">
                   $14.25
@@ -422,7 +422,7 @@ function ExamplePaperCollage() {
                 <td className="px-2.5 py-2 font-editorial text-[13.5px]">
                   Navy
                 </td>
-                <td className="px-2.5 py-2 font-mono text-[11.5px]">
+                <td className="px-2.5 py-2 font-mono text-[12.5px]">
                   00912-NVY
                 </td>
                 <td className="px-2.5 py-2 text-right font-mono text-[12px]">
@@ -1391,7 +1391,7 @@ export default function CatalogConverter({
                   Choose a PDF
                 </span>
                 <p className="mt-3 text-[13px] text-[#4A463E]">
-                  or drop it here · PDF up to 25 MB (tables &amp; lookbooks)
+                  or drop it here. Any supplier PDF up to 25 MB.
                 </p>
               </>
             )}
@@ -1428,15 +1428,15 @@ export default function CatalogConverter({
                 <span className="font-sans text-[19px] font-bold text-[#1A4735]">
                   $5.99
                 </span>{" "}
-                per file · No subscription
+                per file, no subscription
               </p>
               <p className="mt-0.5 text-[12px] text-[#6B665C]">
-                Full refund within 14 days if extraction fails ·{" "}
+                Full refund within 14 days if extraction fails.{" "}
                 <a
                   href="/refund"
                   className="underline decoration-[#6B665C]/30 underline-offset-2 hover:text-[#191815]"
                 >
-                  policy
+                  Refund policy
                 </a>
               </p>
             </div>
@@ -1548,7 +1548,7 @@ export default function CatalogConverter({
             onClick={restoreSavedSession}
             className="rounded-md bg-[#1A4735] px-3 py-1.5 font-semibold text-[#FFFDF9] transition hover:bg-[#143729]"
           >
-            Reopen Unlocked Editor →
+            Reopen your unlocked editor
           </button>
         </div>
       )}
@@ -1563,7 +1563,7 @@ export default function CatalogConverter({
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="inline-flex items-center gap-1 rounded bg-[#1A4735] px-2 py-0.5 font-mono text-[10.5px] font-semibold text-[#FFFDF9]">
                     <PencilLine className="h-3 w-3" />
-                    UNLOCKED · AUTO-SAVED IN BROWSER
+                    Unlocked, edits saved in this browser
                   </span>
                   <h3 className="font-editorial text-xl font-bold text-[#191815]">
                     {unlockedCatalog.products.length} Products ·{" "}
@@ -1925,14 +1925,14 @@ export default function CatalogConverter({
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <h3 className="font-editorial text-xl font-bold text-[#1A4735]">
-                    Free Preview · {previewData.stats.productCount} of{" "}
+                    Free preview: {previewData.stats.productCount} of{" "}
                     {previewData.stats.totalDetected ??
                       previewData.stats.productCount}
-                    {previewData.stats.hasMoreBeyondSample ? "+" : ""} Products
+                    {previewData.stats.hasMoreBeyondSample ? "+" : ""} products
                   </h3>
-                  <span className="rounded border border-[#D8D1C4] bg-white px-2 py-0.5 font-mono text-[11px] font-medium text-[#4A463E]">
-                    {isSampleFile ? "Sample" : "Free preview"} ·{" "}
-                    {previewData.stats.variantCount} rows
+                  <span className="rounded border border-[#D8D1C4] bg-white px-2 py-0.5 text-[12px] font-medium text-[#4A463E]">
+                    {isSampleFile ? "Sample, " : ""}
+                    {previewData.stats.variantCount} rows shown
                   </span>
                 </div>
                 {isSampleFile && (
@@ -2199,13 +2199,13 @@ export default function CatalogConverter({
               <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-t from-[#F7F3EA] via-[#F7F3EA]/90 to-transparent p-4">
                 <div className="w-full max-w-lg rounded-xl border border-[#D8D1C4] bg-[#FFFDF9] p-6 shadow-md">
                   <div>
-                    <p className="font-mono text-[11px] uppercase tracking-wider text-[#7E2B27]">
+                    <p className="text-[13px] font-medium text-[#7E2B27]">
                       {previewData.stats.lockedCount &&
                       previewData.stats.lockedCount > 0
                         ? `${previewData.stats.lockedCount}${
                             previewData.stats.hasMoreBeyondSample ? "+" : ""
                           } more products locked`
-                        : "Full Catalog Export + Inline Editor"}
+                        : "Full catalog export and inline editor"}
                     </p>
                     <h4 className="font-editorial mt-0.5 text-xl font-bold text-[#191815]">
                       Unlock all products, edit inline &amp; export CSV
