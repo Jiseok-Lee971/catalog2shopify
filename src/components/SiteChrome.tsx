@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { GUIDES } from "@/lib/guides";
 import { CONTACT_EMAIL } from "@/lib/site";
 
 export function BrandMark({ className = "h-6 w-6" }: { className?: string }) {
@@ -92,12 +93,17 @@ export function SiteHeader({
   );
 }
 
-const GUIDE_LINKS: NavLink[] = [
+const CONVERTER_LINKS: NavLink[] = [
   { href: "/pdf-price-list-to-shopify", label: "Price lists to Shopify" },
   { href: "/lookbook-pdf-to-shopify", label: "Lookbooks to Shopify" },
   { href: "/invoice-pdf-to-shopify-csv", label: "Invoices to Shopify CSV" },
   { href: "/pdf-to-woocommerce-csv", label: "PDF to WooCommerce" },
 ];
+
+const GUIDE_LINKS: NavLink[] = GUIDES.map((guide) => ({
+  href: `/guides/${guide.slug}`,
+  label: guide.label,
+}));
 
 const POLICY_LINKS: NavLink[] = [
   { href: "/privacy", label: "Privacy" },
@@ -124,6 +130,18 @@ export function SiteFooter() {
         </div>
 
         <div className="flex flex-wrap gap-x-16 gap-y-8 text-[14.5px]">
+          <nav aria-label="Converters" className="flex flex-col gap-2.5">
+            <span className="text-[13px] font-semibold text-[#16181A]">Converters</span>
+            {CONVERTER_LINKS.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                className="text-[#5F6468] transition hover:text-[#16181A]"
+              >
+                {link.label}
+              </Link>
+            ))}
+          </nav>
           <nav aria-label="Guides" className="flex flex-col gap-2.5">
             <span className="text-[13px] font-semibold text-[#16181A]">Guides</span>
             {GUIDE_LINKS.map((link) => (
