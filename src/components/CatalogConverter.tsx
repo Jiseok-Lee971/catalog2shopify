@@ -49,6 +49,8 @@ interface PreparedUpload {
 }
 
 const MARKUP_PRESETS = [1.5, 2.0, 2.5, 3.0];
+const SAMPLE_PDF_URL = "/sample-wholesale-line-sheet.pdf";
+const SAMPLE_PDF_NAME = "sample-wholesale-line-sheet.pdf";
 const SAVED_SESSION_STORAGE_KEY = "catalogtocsv_unlocked_session_v1";
 
 interface PersistedUnlockedSession {
@@ -447,11 +449,13 @@ export default function CatalogConverter({
   isPaymentLive = false,
   defaultPlatform = "shopify",
   heroTitle = "Turn wholesale PDFs into Shopify-ready CSVs.",
-  heroSubtitle = "Group variants, keep SKUs intact, and preview up to 30% of your catalog free.",
+  heroSubtitle = "Group variants, keep SKUs intact, and preview up to 5 products free.",
 }: CatalogConverterProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [isSampleFile, setIsSampleFile] = useState(false);
+  const [isLoadingSample, setIsLoadingSample] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
 
   // Merchandising rules
@@ -721,8 +725,9 @@ export default function CatalogConverter({
   );
 
   const handleFileSelection = useCallback(
-    (file: File | null) => {
+    (file: File | null, isSample = false) => {
       if (!file) return;
+      setIsSampleFile(isSample);
       setErrorMessage(null);
       setDownloadSummary(null);
       setUnlockedCatalog(null);
@@ -753,11 +758,34 @@ export default function CatalogConverter({
       }
 
       setSelectedFile(file);
-      track("preview_started", { sizeKb: Math.round(file.size / 1024) });
+      track("preview_started", {
+        sizeKb: Math.round(file.size / 1024),
+        sample: isSample,
+      });
       void runPreviewExtraction(file, markupMultiplier);
     },
     [markupMultiplier, runPreviewExtraction]
   );
+
+  // Lets visitors without a supplier PDF at hand see a real extraction.
+  const handleTrySample = async () => {
+    setIsLoadingSample(true);
+    try {
+      const res = await fetch(SAMPLE_PDF_URL);
+      if (!res.ok) throw new Error("Could not load the sample PDF.");
+      const blob = await res.blob();
+      handleFileSelection(
+        new File([blob], SAMPLE_PDF_NAME, { type: "application/pdf" }),
+        true
+      );
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error ? err.message : "Could not load the sample PDF."
+      );
+    } finally {
+      setIsLoadingSample(false);
+    }
+  };
 
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -791,6 +819,7 @@ export default function CatalogConverter({
 
   const handleReset = () => {
     preparedUploadRef.current = null;
+    setIsSampleFile(false);
     setSelectedFile(null);
     setPreviewData(null);
     setUnlockedCatalog(null);
@@ -949,6 +978,13 @@ export default function CatalogConverter({
 
   const handleDownloadCtaClick = async () => {
     if (!selectedFile) return;
+
+    // The sample is for trying the preview, not for buying: send them to their own file.
+    if (isSampleFile) {
+      track("sample_upload_clicked");
+      fileInputRef.current?.click();
+      return;
+    }
 
     if (!isPaymentLive && bypassPaymentForTest) {
       void triggerFullCatalogUnlock(undefined, "test");
@@ -1361,15 +1397,49 @@ export default function CatalogConverter({
             )}
           </div>
 
+          {/* No PDF at hand: run a real extraction on a fictional sample */}
+          {!selectedFile && (
+            <p className="mt-2.5 text-center text-[13px] text-[#4A463E]">
+              No PDF handy?{" "}
+              <button
+                type="button"
+                onClick={() => void handleTrySample()}
+                disabled={isLoadingSample}
+                className="font-semibold text-[#1A4735] underline decoration-[#1A4735]/40 underline-offset-2 transition hover:decoration-[#1A4735] disabled:opacity-60"
+              >
+                {isLoadingSample ? "Loading sample…" : "Try a sample line sheet"}
+              </button>{" "}
+              <a
+                href={SAMPLE_PDF_URL}
+                target="_blank"
+                rel="noopener"
+                className="text-[#6B665C] underline decoration-[#6B665C]/30 underline-offset-2 hover:text-[#191815]"
+              >
+                (view the PDF)
+              </a>
+            </p>
+          )}
+
           {/* Pricing Line + Discreet Pricing Rules Button */}
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-            <p className="font-editorial text-[17px] text-[#2A2824]">
-              Full CSV{" "}
-              <span className="font-sans text-[19px] font-bold text-[#1A4735]">
-                $5.99
-              </span>{" "}
-              per file · No subscription
-            </p>
+            <div>
+              <p className="font-editorial text-[17px] text-[#2A2824]">
+                Full CSV{" "}
+                <span className="font-sans text-[19px] font-bold text-[#1A4735]">
+                  $5.99
+                </span>{" "}
+                per file · No subscription
+              </p>
+              <p className="mt-0.5 text-[12px] text-[#6B665C]">
+                Full refund within 14 days if extraction fails ·{" "}
+                <a
+                  href="/refund"
+                  className="underline decoration-[#6B665C]/30 underline-offset-2 hover:text-[#191815]"
+                >
+                  policy
+                </a>
+              </p>
+            </div>
 
             <button
               type="button"
@@ -1861,9 +1931,16 @@ export default function CatalogConverter({
                     {previewData.stats.hasMoreBeyondSample ? "+" : ""} Products
                   </h3>
                   <span className="rounded border border-[#D8D1C4] bg-white px-2 py-0.5 font-mono text-[11px] font-medium text-[#4A463E]">
-                    30% preview · {previewData.stats.variantCount} rows
+                    {isSampleFile ? "Sample" : "Free preview"} ·{" "}
+                    {previewData.stats.variantCount} rows
                   </span>
                 </div>
+                {isSampleFile && (
+                  <p className="mt-1 text-xs text-[#7E2B27]">
+                    This is a fictional sample. Upload your own supplier PDF to
+                    get a full CSV.
+                  </p>
+                )}
                 <p className="mt-0.5 font-mono text-[11px] text-[#6B665C]">
                   CURRENCY: {activeCurrency} · MARKUP:{" "}
                   {markupMultiplier.toFixed(2).replace(/\.00$/, ".0")}x ·
@@ -1896,7 +1973,9 @@ export default function CatalogConverter({
                   ) : (
                     <>
                       <Download className="h-3.5 w-3.5" />
-                      Unlock &amp; Edit Full CSV ($5.99)
+                      {isSampleFile
+                        ? "Upload your own PDF"
+                        : "Unlock & Edit Full CSV ($5.99)"}
                     </>
                   )}
                 </button>
@@ -2154,7 +2233,9 @@ export default function CatalogConverter({
                     ) : (
                       <>
                         <span>
-                          Unlock Full Editor &amp; CSV — $5.99 One-Time
+                          {isSampleFile
+                            ? "Try it with your own supplier PDF"
+                            : "Unlock Full Editor & CSV — $5.99 One-Time"}
                         </span>
                         <ArrowRight className="h-4 w-4" />
                       </>

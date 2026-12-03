@@ -1,5 +1,11 @@
 import Link from "next/link";
 import CatalogConverter from "@/components/CatalogConverter";
+import {
+  FaqSection,
+  HOME_FAQS,
+  TrustStrip,
+  WhyNotGenericAi,
+} from "@/components/TrustSections";
 import { isPolarConfigured } from "@/lib/polar";
 import type { SeoLandingConfig } from "@/lib/seoLandingData";
 
@@ -113,27 +119,18 @@ export default function SeoLandingTemplate({
             </div>
           </section>
 
-          {/* Tailored FAQ */}
-          <section className="mt-12 border-t border-[#D7D0C1] pt-10">
-            <h2 className="font-editorial text-[24px] font-bold text-[#191815]">
-              Frequently asked questions
-            </h2>
-            <div className="mt-5 grid gap-5 md:grid-cols-2">
-              {config.faqs.map((faq) => (
-                <div
-                  key={faq.q}
-                  className="rounded-lg border border-[#DCD5C7] bg-[#FAF7F0] p-5"
-                >
-                  <h3 className="text-sm font-semibold text-[#191815]">
-                    {faq.q}
-                  </h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-[#5A554C]">
-                    {faq.a}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </section>
+          <WhyNotGenericAi />
+          <TrustStrip />
+
+          {/* Tailored FAQ first, then the general questions every visitor asks */}
+          <FaqSection
+            faqs={[
+              ...config.faqs,
+              ...HOME_FAQS.filter(
+                (faq) => !config.faqs.some((own) => own.q === faq.q)
+              ),
+            ]}
+          />
         </main>
 
         {/* Footer with Cross-Links */}

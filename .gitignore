@@ -26,6 +26,8 @@ yarn-error.log*
 
 # local test sample PDFs
 sample-*.pdf
+# ...except the public fictional demo used by the "Try a sample" button
+!public/sample-wholesale-line-sheet.pdf
 
 # typescript
 *.tsbuildinfo

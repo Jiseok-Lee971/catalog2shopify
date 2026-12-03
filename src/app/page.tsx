@@ -1,5 +1,12 @@
 import Link from "next/link";
 import CatalogConverter from "@/components/CatalogConverter";
+import {
+  FaqSection,
+  HOME_FAQS,
+  JsonLd,
+  TrustStrip,
+  WhyNotGenericAi,
+} from "@/components/TrustSections";
 import { isPolarConfigured } from "@/lib/polar";
 
 export const dynamic = "force-dynamic";
@@ -390,6 +397,27 @@ export default function HomePage() {
               </div>
             </div>
           </section>
+
+          <WhyNotGenericAi />
+          <TrustStrip />
+          <FaqSection faqs={HOME_FAQS} />
+          <JsonLd
+            data={{
+              "@context": "https://schema.org",
+              "@type": "SoftwareApplication",
+              name: "CatalogToCSV",
+              url: "https://www.catalogtocsv.com",
+              applicationCategory: "BusinessApplication",
+              operatingSystem: "Web",
+              description:
+                "Converts wholesale supplier PDF catalogs and price lists into Shopify and WooCommerce product import CSVs.",
+              offers: {
+                "@type": "Offer",
+                price: "5.99",
+                priceCurrency: "USD",
+              },
+            }}
+          />
         </main>
 
         {/* Horizontal "How it works" Strip */}

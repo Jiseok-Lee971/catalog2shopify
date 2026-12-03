@@ -26,7 +26,7 @@ export const SEO_LANDING_PAGES: Record<string, SeoLandingConfig> = {
     metaTitle:
       "Convert Supplier PDF Price Lists to Shopify CSV — CatalogToCSV",
     metaDescription:
-      "Turn wholesale supplier PDF price sheets with tiered MOQ pricing, SKUs, and UPC barcodes into a clean 17-column Shopify CSV. Free 30% preview, $5.99 per file.",
+      "Turn wholesale supplier PDF price sheets with tiered MOQ pricing, SKUs, and UPC barcodes into a clean 17-column Shopify CSV. Free preview of up to 5 products, $5.99 per file.",
     keywords: [
       "supplier PDF price list to Shopify",
       "wholesale price sheet to Shopify CSV",
@@ -35,7 +35,7 @@ export const SEO_LANDING_PAGES: Record<string, SeoLandingConfig> = {
     ],
     heroTitle: "Turn supplier PDF price lists into Shopify CSVs.",
     heroSubtitle:
-      "Extract MOQ tier prices, round retail prices to .99, keep leading-zero SKUs intact, and preview 30% free.",
+      "Extract MOQ tier prices, round retail prices to .99, keep leading-zero SKUs intact, and preview up to 5 products free.",
     defaultPlatform: "shopify",
     eyebrow: "Built for Wholesale Price Sheets",
     sectionHeading: "Why generic PDF-to-Excel converters break on price lists",
@@ -50,7 +50,7 @@ export const SEO_LANDING_PAGES: Record<string, SeoLandingConfig> = {
       },
       {
         title: "Zero lost leading zeros on SKUs & UPCs",
-        body: "Opening raw CSVs in Excel strips leading zeros from codes like 0081234500101. We preserve exact string formatting with UTF-8 BOM encoding.",
+        body: "Opening raw CSVs in Excel strips leading zeros from codes like 0081234500101. CatalogToCSV writes SKUs and barcodes as exact text, so they import into Shopify unchanged as long as you upload the CSV directly instead of re-saving it from Excel.",
       },
     ],
     faqs: [
@@ -79,7 +79,7 @@ export const SEO_LANDING_PAGES: Record<string, SeoLandingConfig> = {
     ],
     heroTitle: "Turn wholesale lookbooks & line sheets into Shopify CSVs.",
     heroSubtitle:
-      "Handles image-heavy lookbooks up to 25 MB, groups Color × Size matrices, and lets you preview 30% free.",
+      "Handles image-heavy lookbooks up to 25 MB, groups Color × Size matrices, and lets you preview up to 5 products free.",
     defaultPlatform: "shopify",
     eyebrow: "Fashion, Apparel & Home Decor Lookbooks",
     sectionHeading: "Designed for visual line sheets up to 25 MB",
@@ -144,7 +144,7 @@ export const SEO_LANDING_PAGES: Record<string, SeoLandingConfig> = {
     faqs: [
       {
         q: "Are my supplier invoices stored on your servers?",
-        a: "Never. Uploaded PDFs are processed strictly in volatile memory during extraction and are never saved to disk or shared.",
+        a: "No. Uploaded PDFs are processed in memory and are not saved by us. Their pages are sent to Google's Gemini API only to extract product data.",
       },
       {
         q: "Does it require installing a Shopify app or granting Admin access?",

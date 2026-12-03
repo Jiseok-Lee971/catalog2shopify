@@ -17,7 +17,7 @@ export default function RefundPage() {
           1. Try Before You Pay
         </h2>
         <p>
-          Every user can preview the first 5 extracted products and variants
+          Every user can preview up to 5 extracted products and variants
           from their own PDF catalog for free before deciding to purchase the
           full CSV export ($5.99 one-time).
         </p>

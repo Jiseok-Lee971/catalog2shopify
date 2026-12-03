@@ -28,7 +28,7 @@ export default function TermsPage() {
           2. Pricing &amp; Payments
         </h2>
         <p>
-          Preview extraction of the first 5 products is provided free of charge.
+          Preview extraction of up to 5 products is provided free of charge.
           Full catalog CSV export is billed as a one-time payment of{" "}
           <strong>$5.99 USD per file</strong> with no recurring subscription.
           All payments are securely processed by{" "}

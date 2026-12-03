@@ -27,7 +27,7 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://www.catalogtocsv.com"),
   title: "CatalogToCSV — Turn Wholesale PDFs into Shopify-Ready CSVs",
   description:
-    "Group variants, keep SKUs intact, and preview your first 5 products free. Full Shopify-ready CSV export for $5.99 per file with no subscription.",
+    "Group variants, keep SKUs intact, and preview up to 5 products free. Full Shopify-ready CSV export for $5.99 per file with no subscription.",
   keywords: [
     "wholesale PDF to Shopify CSV",
     "PDF catalog to Shopify",
@@ -44,7 +44,7 @@ export const metadata: Metadata = {
     siteName: "CatalogToCSV",
     title: "CatalogToCSV — Turn Wholesale PDFs into Shopify-Ready CSVs",
     description:
-      "Group variants, keep SKUs intact, and preview your first 5 products free. Full CSV $5.99 per file · No subscription.",
+      "Group variants, keep SKUs intact, and preview up to 5 products free. Full CSV $5.99 per file · No subscription.",
   },
   twitter: {
     card: "summary_large_image",
