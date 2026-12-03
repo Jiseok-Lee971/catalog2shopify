@@ -1,4 +1,5 @@
 import CatalogConverter from "@/components/CatalogConverter";
+import SampleProducts from "@/components/SampleProducts";
 import {
   CONTAINER,
   SECTION_LEAD,
@@ -65,7 +66,8 @@ export default function HomePage() {
                 <h2 className={SECTION_TITLE}>A real run on our sample line sheet</h2>
                 <p className={SECTION_LEAD}>
                   We put the 3-page sample through CatalogToCSV. The rows at the
-                  top of this page are part of what it produced.
+                  top of this page and the products below are part of what it
+                  produced.
                 </p>
               </div>
               <a
@@ -102,7 +104,9 @@ export default function HomePage() {
               ))}
             </dl>
 
-            <h3 className="mt-[52px] text-[15px] font-semibold text-[#16181A]">
+            <SampleProducts />
+
+            <h3 className="mt-14 text-[15px] font-semibold text-[#16181A]">
               What it handled without being told
             </h3>
             <ul className="mt-[18px] grid gap-x-9 gap-y-3.5 sm:grid-cols-2 lg:grid-cols-3">

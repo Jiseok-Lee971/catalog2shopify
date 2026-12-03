@@ -1,6 +1,9 @@
-// Hero visual: part of page 1 of public/sample-wholesale-line-sheet.pdf and the
-// rows CatalogToCSV actually produced for it (default rules: 2x markup).
+// Hero visual: part of page 1 of public/sample-wholesale-line-sheet.pdf (its
+// copy and the photo printed on it) and the rows CatalogToCSV actually produced
+// for it (default rules: 2x markup).
 // Highlighted values in the excerpt are the ones that land in the table.
+import Image from "next/image";
+import dripperWide from "@/assets/sample-products/dripper-wide.jpg";
 
 const ROWS = [
   { finish: "Matte White", size: "1-2 Cup", sku: "00340-WHT-S", cost: "16.50", price: "33.00" },
@@ -58,7 +61,15 @@ export default function SampleRunDemo() {
         <p className="mt-4 text-[11.5px] font-[650] uppercase tracking-[0.08em] text-[#3D4246]">
           Artisan Coffee Collection
         </p>
-        <p className="mt-1.5 font-[family-name:var(--font-document)] text-[15px] leading-[1.65] text-pretty text-[#2E3235]">
+        <Image
+          src={dripperWide}
+          alt="Kyoto Ceramic Pour-Over Dripper in Matte White and Raw Terracotta"
+          placeholder="blur"
+          loading="eager"
+          sizes="(min-width: 640px) 300px, 80vw"
+          className="mt-2.5 h-auto w-full max-w-[300px] rounded-md bg-[#F2ECE3]"
+        />
+        <p className="mt-3 font-[family-name:var(--font-document)] text-[15px] leading-[1.65] text-pretty text-[#2E3235]">
           Our <strong className="font-bold text-[#16181A]">Kyoto Ceramic Pour-Over Dripper</strong>{" "}
           comes in two finishes and two sizes. In Matte White, the 1-2 Cup (code{" "}
           <Mark mono>00340-WHT-S</Mark>) is <Mark>$16.50</Mark>, while the 3-4

@@ -1,14 +1,39 @@
 // Generates public/sample-wholesale-line-sheet.pdf: a fictional 3-page supplier
 // line sheet used by the "Try a sample" button. Mixes prose, tables, tiered
-// pricing, promo noise, and leading-zero barcodes on purpose.
+// pricing, promo noise, leading-zero barcodes, and product photos on purpose.
+// The photos (src/assets/sample-products) are AI-generated fictional products;
+// the home page shows the same files, so keep the two in sync.
 // Run: node scripts/generate-sample-pdf.mjs
-import { writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 
 const doc = await PDFDocument.create({ updateMetadata: false });
 const regular = await doc.embedFont(StandardFonts.Helvetica);
 const bold = await doc.embedFont(StandardFonts.HelveticaBold);
 const serif = await doc.embedFont(StandardFonts.TimesRomanItalic);
+
+async function photo(name) {
+  const bytes = await readFile(
+    new URL(`../src/assets/sample-products/${name}.jpg`, import.meta.url)
+  );
+  return doc.embedJpg(bytes);
+}
+
+const photos = {
+  dripperWide: await photo("dripper-wide"),
+  beanie: await photo("beanie"),
+  towels: await photo("towels"),
+  mugs: await photo("mugs"),
+  tote: await photo("tote"),
+  candles: await photo("candles"),
+};
+
+/** Draws an image whose top edge sits level with the text line at `y`; returns its bottom. */
+function drawPhoto(page, image, x, y, width, height) {
+  const top = y + 9;
+  page.drawImage(image, { x, y: top - height, width, height });
+  return top - height;
+}
 
 const INK = rgb(0.1, 0.1, 0.09);
 const MUTED = rgb(0.45, 0.43, 0.4);
@@ -78,19 +103,36 @@ let y = H - 116;
 y = paragraph(page, "Opening order minimum $300.00  |  Free freight on orders over $1,000  |  Net 30 for approved accounts  |  Visit us at Booth #412!", y, { size: 9, color: MUTED });
 y -= 8;
 y = section(page, "Artisan Coffee Collection", y);
+y = drawPhoto(page, photos.dripperWide, M, y, 288, 162) - 18;
 y = paragraph(page, "Our Kyoto Ceramic Pour-Over Dripper comes in two finishes and two sizes. In Matte White, the 1-2 Cup (code 00340-WHT-S) is $16.50, while the 3-4 Cup (00340-WHT-L) is $19.50. In Raw Terracotta, the 1-2 Cup (00340-TER-S) is $16.50 and the 3-4 Cup (00340-TER-L) is $19.50. Hand-thrown stoneware with a single drain hole for a slower, sweeter extraction.", y, { font: serif, size: 11.5 });
 y -= 6;
+
+// Photo on the right, copy wrapped beside it.
+const THUMB = 92;
+const besideWidth = W - 2 * M - THUMB - 20;
 y = section(page, "Winter Knitwear", y);
-y = paragraph(page, "The Alpine Merino Beanie comes in Forest Green (00912-GRN, UPC 007410091201) and Navy (00912-NVY, UPC 007410091202). $14.25 per piece for 6-23 pcs, dropping to $12.00 for 24+. MSRP $34.00. 100% extra-fine merino, rib knit. Weighs 3.5 oz.", y, { font: serif, size: 11.5 });
-y -= 6;
+let thumbBottom = drawPhoto(page, photos.beanie, W - M - THUMB, y, THUMB, THUMB);
+y = paragraph(page, "The Alpine Merino Beanie comes in Forest Green (00912-GRN, UPC 007410091201) and Navy (00912-NVY, UPC 007410091202). $14.25 per piece for 6-23 pcs, dropping to $12.00 for 24+. MSRP $34.00. 100% extra-fine merino, rib knit. Weighs 3.5 oz.", y, { font: serif, size: 11.5, width: besideWidth });
+y = Math.min(y, thumbBottom - 16) - 6;
 y = section(page, "Kitchen Linens", y);
-y = paragraph(page, "Our Cotton Waffle Tea Towel (20 x 28 in) is offered in Oat (TT-OAT), Clay (TT-CLY) and Slate (TT-SLT) at $5.80 each, sold in packs of 6. Suggested retail $14.00.", y, { font: serif, size: 11.5 });
+thumbBottom = drawPhoto(page, photos.towels, W - M - THUMB, y, THUMB, THUMB);
+y = paragraph(page, "Our Cotton Waffle Tea Towel (20 x 28 in) is offered in Oat (TT-OAT), Clay (TT-CLY) and Slate (TT-SLT) at $5.80 each, sold in packs of 6. Suggested retail $14.00.", y, { font: serif, size: 11.5, width: besideWidth });
+y = Math.min(y, thumbBottom - 16);
 
 // Page 2: structured table
 page = doc.addPage([W, H]);
 header(page, 2);
 y = H - 116;
 y = section(page, "Home & Table  -  Price List", y);
+{
+  const size = 156;
+  const gap = (W - 2 * M - 3 * size) / 2;
+  let bottom = y;
+  [photos.mugs, photos.tote, photos.candles].forEach((image, i) => {
+    bottom = drawPhoto(page, image, M + i * (size + gap), y, size, size);
+  });
+  y = bottom - 24;
+}
 y = table(
   page,
   [["Item", 170], ["SKU", 100], ["Color / Size", 110], ["Wholesale", 65], ["MSRP", 60]],
