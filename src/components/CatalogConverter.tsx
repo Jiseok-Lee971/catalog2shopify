@@ -1,13 +1,16 @@
 "use client";
 
-import React, { useCallback, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { track } from "@vercel/analytics";
 import {
   AlertCircle,
   ArrowRight,
   Check,
+  Copy,
   Download,
   FileText,
+  History,
+  KeyRound,
   Loader2,
   PencilLine,
   RefreshCw,
@@ -36,6 +39,23 @@ import {
 import { mergeCatalogExtractions } from "@/lib/mergeCatalogs";
 
 const MARKUP_PRESETS = [1.5, 2.0, 2.5, 3.0];
+const SAVED_SESSION_STORAGE_KEY = "catalogtocsv_unlocked_session_v1";
+
+interface PersistedUnlockedSession {
+  version: 1;
+  savedAt: number;
+  fileName: string;
+  checkoutId: string | null;
+  catalog: EditableCatalogExtraction;
+  settings: {
+    markupMultiplier: number;
+    priceRounding: PriceRoundingMode;
+    compareAtMode: CompareAtMode;
+    vendorOverride: string;
+    extraTags: string;
+    exportPlatform: ExportPlatform;
+  };
+}
 
 export interface CatalogConverterProps {
   isPaymentLive?: boolean;
@@ -440,6 +460,16 @@ export default function CatalogConverter({
   const [previewData, setPreviewData] = useState<PreviewResponse | null>(null);
   const [unlockedCatalog, setUnlockedCatalog] =
     useState<EditableCatalogExtraction | null>(null);
+  const [unlockedFileName, setUnlockedFileName] = useState<string | null>(null);
+  const [lastCheckoutId, setLastCheckoutId] = useState<string | null>(null);
+  const [savedBackupSession, setSavedBackupSession] =
+    useState<PersistedUnlockedSession | null>(null);
+  const [copiedRecoveryCode, setCopiedRecoveryCode] = useState(false);
+
+  // 24h cross-device recovery code UI
+  const [showRecoveryInput, setShowRecoveryInput] = useState(false);
+  const [recoveryCodeInput, setRecoveryCodeInput] = useState("");
+
   const [extractionProgress, setExtractionProgress] = useState<string | null>(
     null
   );
@@ -451,6 +481,107 @@ export default function CatalogConverter({
   const [isDownloadingFull, setIsDownloadingFull] = useState(false);
   const [downloadSummary, setDownloadSummary] =
     useState<DownloadSummary | null>(null);
+
+  // Auto-restore unlocked catalog from localStorage on page load / refresh
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(SAVED_SESSION_STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as PersistedUnlockedSession;
+      if (
+        parsed?.version === 1 &&
+        parsed.catalog &&
+        Array.isArray(parsed.catalog.products) &&
+        parsed.fileName
+      ) {
+        setUnlockedCatalog(parsed.catalog);
+        setUnlockedFileName(parsed.fileName);
+        setLastCheckoutId(parsed.checkoutId || null);
+        setSavedBackupSession(parsed);
+        if (parsed.settings) {
+          setMarkupMultiplier(parsed.settings.markupMultiplier || 2.0);
+          setCustomMarkupInput(
+            String(parsed.settings.markupMultiplier || 2.0)
+          );
+          setPriceRounding(parsed.settings.priceRounding || "none");
+          setCompareAtMode(parsed.settings.compareAtMode || "none");
+          setVendorOverride(parsed.settings.vendorOverride || "");
+          setExtraTags(parsed.settings.extraTags || "");
+          setExportPlatform(parsed.settings.exportPlatform || defaultPlatform);
+        }
+      }
+    } catch {
+      // Ignore corrupt storage
+    }
+  }, [defaultPlatform]);
+
+  // Continuously auto-save edits & rule changes whenever an unlocked catalog is active
+  useEffect(() => {
+    if (!unlockedCatalog || !unlockedFileName) return;
+    const session: PersistedUnlockedSession = {
+      version: 1,
+      savedAt: Date.now(),
+      fileName: unlockedFileName,
+      checkoutId: lastCheckoutId,
+      catalog: unlockedCatalog,
+      settings: {
+        markupMultiplier,
+        priceRounding,
+        compareAtMode,
+        vendorOverride,
+        extraTags,
+        exportPlatform,
+      },
+    };
+    try {
+      window.localStorage.setItem(
+        SAVED_SESSION_STORAGE_KEY,
+        JSON.stringify(session)
+      );
+      setSavedBackupSession(session);
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [
+    compareAtMode,
+    exportPlatform,
+    extraTags,
+    lastCheckoutId,
+    markupMultiplier,
+    priceRounding,
+    unlockedCatalog,
+    unlockedFileName,
+    vendorOverride,
+  ]);
+
+  const restoreSavedSession = () => {
+    if (!savedBackupSession) return;
+    setPreviewData(null);
+    setErrorMessage(null);
+    setUnlockedCatalog(savedBackupSession.catalog);
+    setUnlockedFileName(savedBackupSession.fileName);
+    setLastCheckoutId(savedBackupSession.checkoutId);
+    setMarkupMultiplier(savedBackupSession.settings.markupMultiplier);
+    setCustomMarkupInput(String(savedBackupSession.settings.markupMultiplier));
+    setPriceRounding(savedBackupSession.settings.priceRounding);
+    setCompareAtMode(savedBackupSession.settings.compareAtMode);
+    setVendorOverride(savedBackupSession.settings.vendorOverride);
+    setExtraTags(savedBackupSession.settings.extraTags);
+    setExportPlatform(savedBackupSession.settings.exportPlatform);
+  };
+
+  const clearSavedSessionPermanently = () => {
+    try {
+      window.localStorage.removeItem(SAVED_SESSION_STORAGE_KEY);
+    } catch {
+      // ignore
+    }
+    setSavedBackupSession(null);
+    setUnlockedCatalog(null);
+    setUnlockedFileName(null);
+    setLastCheckoutId(null);
+    setDownloadSummary(null);
+  };
 
   const activeCurrency =
     unlockedCatalog?.currency || previewData?.currency || "USD";
@@ -720,6 +851,10 @@ export default function CatalogConverter({
         };
 
         setUnlockedCatalog(editableCatalog);
+        setUnlockedFileName(selectedFile.name);
+        setLastCheckoutId(checkoutId || null);
+        setShowRecoveryInput(false);
+        setRecoveryCodeInput("");
         setIsCheckoutModalOpen(false);
 
         // Immediately trigger first CSV download so user gets their file right away
@@ -1248,8 +1383,31 @@ export default function CatalogConverter({
         </div>
       )}
 
+      {/* Banner to switch back if user is previewing a new PDF while a paid session is saved */}
+      {!unlockedCatalog && savedBackupSession && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#1A4735]/30 bg-[#EEF5F1] px-4 py-3 text-xs text-[#173A2C]">
+          <div className="flex items-center gap-2">
+            <History className="h-4 w-4 shrink-0 text-[#1A4735]" />
+            <span>
+              Saved unlocked catalog in this browser:{" "}
+              <strong className="font-mono font-semibold">
+                {savedBackupSession.fileName}
+              </strong>{" "}
+              ({savedBackupSession.catalog.products.length} products)
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={restoreSavedSession}
+            className="rounded-md bg-[#1A4735] px-3 py-1.5 font-semibold text-[#FFFDF9] transition hover:bg-[#143729]"
+          >
+            Reopen Unlocked Editor →
+          </button>
+        </div>
+      )}
+
       {/* UNLOCKED FULL INLINE SPREADSHEET EDITOR */}
-      {unlockedCatalog && !isDownloadingFull && selectedFile && (
+      {unlockedCatalog && !isDownloadingFull && unlockedFileName && (
         <section className="overflow-hidden rounded-xl border border-[#1A4735]/35 bg-[#FFFDF9] shadow-[0_16px_40px_-22px_rgba(25,24,21,0.24)]">
           {/* Unlocked Editor Top Toolbar */}
           <div className="flex flex-col gap-4 border-b border-[#E2DBD0] bg-[#FAF7F0] px-5 py-4 sm:px-6">
@@ -1258,7 +1416,7 @@ export default function CatalogConverter({
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="inline-flex items-center gap-1 rounded bg-[#1A4735] px-2 py-0.5 font-mono text-[10.5px] font-semibold text-[#FFFDF9]">
                     <PencilLine className="h-3 w-3" />
-                    UNLOCKED · INLINE EDITOR
+                    UNLOCKED · AUTO-SAVED IN BROWSER
                   </span>
                   <h3 className="font-editorial text-xl font-bold text-[#191815]">
                     {unlockedCatalog.products.length} Products ·{" "}
@@ -1268,11 +1426,40 @@ export default function CatalogConverter({
                     )}{" "}
                     Variant Rows
                   </h3>
+                  <span className="font-mono text-[11px] text-[#6B665C]">
+                    ({unlockedFileName})
+                  </span>
                 </div>
-                <p className="mt-1 text-xs text-[#5A554C]">
-                  Click any cell below to tweak titles, SKUs, options, or
-                  prices. Re-download unlimited times at no extra charge.
-                </p>
+                <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#5A554C]">
+                  <span>
+                    Edits auto-save locally—even if you refresh or close this
+                    tab, your unlocked catalog stays ready to re-download.
+                  </span>
+                  {lastCheckoutId && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void navigator.clipboard?.writeText(lastCheckoutId);
+                        setCopiedRecoveryCode(true);
+                        setTimeout(() => setCopiedRecoveryCode(false), 2000);
+                      }}
+                      className="inline-flex items-center gap-1 rounded border border-[#D8D1C4] bg-white px-2 py-0.5 font-mono text-[10.5px] text-[#1A4735] hover:border-[#1A4735]"
+                      title="Save this 24h recovery code if switching computers"
+                    >
+                      <Copy className="h-2.5 w-2.5" />
+                      {copiedRecoveryCode
+                        ? "Copied recovery code!"
+                        : `24h Recovery ID: ${lastCheckoutId.slice(0, 8)}…`}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={clearSavedSessionPermanently}
+                    className="font-mono text-[10.5px] text-[#8B8579] underline hover:text-[#7E2B27]"
+                  >
+                    Clear saved session
+                  </button>
+                </div>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
@@ -1282,7 +1469,7 @@ export default function CatalogConverter({
                     exportCatalogToCsvFile(
                       unlockedCatalog,
                       "shopify",
-                      selectedFile.name
+                      unlockedFileName
                     )
                   }
                   className="inline-flex items-center gap-1.5 rounded-md bg-[#1A4735] px-4 py-2.5 text-xs font-semibold text-[#FFFDF9] shadow-2xs transition hover:bg-[#143729]"
@@ -1296,7 +1483,7 @@ export default function CatalogConverter({
                     exportCatalogToCsvFile(
                       unlockedCatalog,
                       "woocommerce",
-                      selectedFile.name
+                      unlockedFileName
                     )
                   }
                   className="inline-flex items-center gap-1.5 rounded-md border border-[#1A4735] bg-white px-3.5 py-2.5 text-xs font-semibold text-[#1A4735] transition hover:bg-[#EEF5F1]"
@@ -1917,6 +2104,42 @@ export default function CatalogConverter({
                       </span>
                     </label>
                   )}
+
+                  {/* 24h Cross-Device Recovery Code Option */}
+                  <div className="mt-3 border-t border-[#ECE7DC] pt-2.5 text-center">
+                    {!showRecoveryInput ? (
+                      <button
+                        type="button"
+                        onClick={() => setShowRecoveryInput(true)}
+                        className="inline-flex items-center gap-1 font-mono text-[11px] text-[#6B665C] transition hover:text-[#1A4735]"
+                      >
+                        <KeyRound className="h-3 w-3" />
+                        Already paid within 24h? Restore with recovery ID
+                      </button>
+                    ) : (
+                      <div className="flex items-center gap-1.5">
+                        <input
+                          type="text"
+                          placeholder="Paste 24h Recovery / Checkout ID"
+                          value={recoveryCodeInput}
+                          onChange={(e) => setRecoveryCodeInput(e.target.value)}
+                          className="flex-1 rounded border border-[#D8D1C4] bg-white px-2.5 py-1.5 font-mono text-xs text-[#191815] outline-none focus:border-[#1A4735]"
+                        />
+                        <button
+                          type="button"
+                          disabled={!recoveryCodeInput.trim()}
+                          onClick={() =>
+                            void triggerFullCatalogUnlock(
+                              recoveryCodeInput.trim()
+                            )
+                          }
+                          className="rounded bg-[#1A4735] px-3 py-1.5 text-xs font-semibold text-[#FFFDF9] hover:bg-[#143729] disabled:opacity-50"
+                        >
+                          Restore
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>
