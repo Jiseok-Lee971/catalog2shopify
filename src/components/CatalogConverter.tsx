@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useRef, useState } from "react";
+import { track } from "@vercel/analytics";
 import {
   AlertCircle,
   ArrowRight,
@@ -425,6 +426,7 @@ export default function CatalogConverter({
       }
 
       setSelectedFile(file);
+      track("preview_started", { sizeKb: Math.round(file.size / 1024) });
       void runPreviewExtraction(file, markupMultiplier);
     },
     [markupMultiplier, runPreviewExtraction]
@@ -523,6 +525,10 @@ export default function CatalogConverter({
         window.URL.revokeObjectURL(url);
 
         setIsCheckoutModalOpen(false);
+        track("csv_downloaded", {
+          products: Number(productCount || 0),
+          variants: Number(variantCount || 0),
+        });
         setDownloadSummary({
           fileName: downloadFileName,
           productCount,
@@ -557,6 +563,7 @@ export default function CatalogConverter({
 
     setIsOpeningCheckout(true);
     setErrorMessage(null);
+    track("checkout_opened");
 
     try {
       const res = await fetch("/api/checkout", {
