@@ -121,6 +121,21 @@ function sanitizeBaseFilename(originalName: string): string {
   return safe || "wholesale-catalog";
 }
 
+async function computeFileSha256Hex(file: File): Promise<string | undefined> {
+  try {
+    if (typeof window === "undefined" || !window.crypto?.subtle) {
+      return undefined;
+    }
+    const buf = await file.arrayBuffer();
+    const hashBuf = await window.crypto.subtle.digest("SHA-256", buf);
+    return Array.from(new Uint8Array(hashBuf))
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
+  } catch {
+    return undefined;
+  }
+}
+
 function triggerBrowserCsvDownload(csvContent: string, fileName: string) {
   const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
   const url = window.URL.createObjectURL(blob);
@@ -811,6 +826,10 @@ export default function CatalogConverter({
               formData.append("mode", "full");
               formData.append("responseFormat", "json");
               formData.append("markupMultiplier", String(markupMultiplier));
+              formData.append("originalFileName", selectedFile.name);
+              if (blobs.length > 1) {
+                formData.append("wasClientChunked", "true");
+              }
               if (checkoutId) {
                 formData.append("checkoutId", checkoutId);
               }
@@ -896,10 +915,14 @@ export default function CatalogConverter({
     track("checkout_opened");
 
     try {
+      const fileHash = await computeFileSha256Hex(selectedFile);
       const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ fileName: selectedFile.name }),
+        body: JSON.stringify({
+          fileName: selectedFile.name,
+          fileHash,
+        }),
       });
 
       const data = await res.json();

@@ -17,10 +17,11 @@ export interface CreatePolarCheckoutResult {
 }
 
 /**
- * Creates a Polar embedded checkout session for a single $5.99 CSV conversion.
+ * Creates a Polar embedded checkout session bound to the specific PDF's fingerprint.
  */
 export async function createPolarCheckout(params: {
   fileName?: string;
+  fileHash?: string;
   embedOrigin?: string;
 }): Promise<CreatePolarCheckoutResult> {
   const accessToken = process.env.POLAR_ACCESS_TOKEN;
@@ -30,11 +31,16 @@ export async function createPolarCheckout(params: {
     throw new Error("Polar environment variables are not configured.");
   }
 
+  const metadata: Record<string, string> = {
+    file_name: (params.fileName || "catalog.pdf").slice(0, 120),
+  };
+  if (params.fileHash && /^[a-f0-9]{64}$/i.test(params.fileHash)) {
+    metadata.file_hash = params.fileHash.toLowerCase();
+  }
+
   const body: Record<string, unknown> = {
     products: [productId],
-    metadata: {
-      file_name: (params.fileName || "catalog.pdf").slice(0, 120),
-    },
+    metadata,
   };
 
   if (params.embedOrigin) {
@@ -76,11 +82,16 @@ export interface VerifyCheckoutResult {
 }
 
 /**
- * Verifies a Polar checkout session server-side before running full PDF extraction.
- * Retries briefly if Polar is still transitioning from 'confirmed' to 'succeeded'.
+ * Verifies a Polar checkout session server-side AND ensures the receipt belongs
+ * to the exact same PDF file (preventing receipt reuse across different files).
  */
 export async function verifyPolarCheckout(
-  checkoutId: string
+  checkoutId: string,
+  expectedFile?: {
+    serverChunkSha256?: string;
+    wasClientChunked?: boolean;
+    originalFileName?: string;
+  }
 ): Promise<VerifyCheckoutResult> {
   const accessToken = process.env.POLAR_ACCESS_TOKEN;
   const productId = process.env.POLAR_PRODUCT_ID;
@@ -130,7 +141,6 @@ export async function verifyPolarCheckout(
       };
     }
 
-    // Verify product matches our configured Polar product
     const checkoutProductId: string | undefined = checkout?.product_id;
     const productIds: string[] = Array.isArray(checkout?.products)
       ? checkout.products
@@ -149,7 +159,6 @@ export async function verifyPolarCheckout(
       };
     }
 
-    // Ensure checkout is recent (within 24 hours)
     if (checkout?.created_at) {
       const createdMs = Date.parse(checkout.created_at);
       const maxAgeMs = 24 * 60 * 60 * 1000;
@@ -157,6 +166,40 @@ export async function verifyPolarCheckout(
         return {
           valid: false,
           reason: "This checkout receipt has expired (older than 24 hours).",
+        };
+      }
+    }
+
+    // Verify file binding so a receipt for File A cannot unlock File B
+    const recordedHash: string | undefined = checkout?.metadata?.file_hash;
+    const recordedName: string | undefined = checkout?.metadata?.file_name;
+
+    if (expectedFile) {
+      if (
+        !expectedFile.wasClientChunked &&
+        recordedHash &&
+        expectedFile.serverChunkSha256 &&
+        recordedHash.toLowerCase() !==
+          expectedFile.serverChunkSha256.toLowerCase()
+      ) {
+        return {
+          valid: false,
+          reason: `This recovery ID belongs to '${
+            recordedName || "another file"
+          }' and cannot be used to unlock a different PDF.`,
+        };
+      }
+
+      if (
+        expectedFile.wasClientChunked &&
+        recordedName &&
+        expectedFile.originalFileName &&
+        recordedName.trim().toLowerCase() !==
+          expectedFile.originalFileName.slice(0, 120).trim().toLowerCase()
+      ) {
+        return {
+          valid: false,
+          reason: `This recovery ID belongs to '${recordedName}' and cannot be used to unlock a different PDF.`,
         };
       }
     }

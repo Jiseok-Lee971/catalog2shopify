@@ -12,10 +12,14 @@ export async function POST(request: Request) {
     }
 
     let fileName = "catalog.pdf";
+    let fileHash: string | undefined;
     try {
       const body = await request.json();
       if (typeof body?.fileName === "string" && body.fileName.trim()) {
         fileName = body.fileName.trim();
+      }
+      if (typeof body?.fileHash === "string" && body.fileHash.trim()) {
+        fileHash = body.fileHash.trim();
       }
     } catch {
       // Optional JSON body
@@ -28,6 +32,7 @@ export async function POST(request: Request) {
 
     const { checkoutId, checkoutUrl } = await createPolarCheckout({
       fileName,
+      fileHash,
       embedOrigin: origin,
     });
 

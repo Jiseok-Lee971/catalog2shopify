@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { generateObject } from "ai";
 import { google } from "@ai-sdk/google";
@@ -110,6 +111,8 @@ export async function POST(request: Request) {
     const markupEntry = formData.get("markupMultiplier");
     const responseFormatEntry = formData.get("responseFormat");
     const wasClientSlicedEntry = formData.get("wasClientSliced");
+    const wasClientChunkedEntry = formData.get("wasClientChunked");
+    const originalFileNameEntry = formData.get("originalFileName");
 
     if (!(fileEntry instanceof File)) {
       return NextResponse.json(
@@ -231,7 +234,19 @@ export async function POST(request: Request) {
         );
       }
 
-      const verification = await verifyPolarCheckout(checkoutIdEntry);
+      const serverChunkSha256 = crypto
+        .createHash("sha256")
+        .update(pdfBytes)
+        .digest("hex");
+
+      const verification = await verifyPolarCheckout(checkoutIdEntry, {
+        serverChunkSha256,
+        wasClientChunked: wasClientChunkedEntry === "true",
+        originalFileName:
+          typeof originalFileNameEntry === "string"
+            ? originalFileNameEntry
+            : fileEntry.name,
+      });
       if (!verification.valid) {
         return NextResponse.json(
           {
