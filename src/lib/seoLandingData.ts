@@ -60,7 +60,7 @@ export const SEO_LANDING_PAGES: Record<string, SeoLandingConfig> = {
       },
       {
         q: "Can I edit prices or product titles before importing to Shopify?",
-        a: "Yes. Unlocking a file ($5.99 one-time) opens an inline spreadsheet editor right in your browser where you can tweak any title, SKU, option, or retail price and re-download unlimited times.",
+        a: "Yes. Unlocking a file ($5.99 one-time) opens an inline spreadsheet editor right in your browser where you can tweak any title, SKU, option, or retail price and re-download as often as you like in the same browser.",
       },
     ],
   },
@@ -86,7 +86,7 @@ export const SEO_LANDING_PAGES: Record<string, SeoLandingConfig> = {
     highlights: [
       {
         title: "Up to 25 MB lookbook PDFs supported",
-        body: "Seasonal fashion and home decor lookbooks are packed with photography. Smart client-side page chunking handles heavy multi-page PDFs smoothly without timeouts.",
+        body: "Seasonal fashion and home decor lookbooks are packed with photography. Your browser splits heavy multi-page PDFs into small page groups before upload, so the whole file never has to go up in one request. Each single page needs to stay under about 3.5 MB; compress very high-resolution scans first.",
       },
       {
         title: "Automatic Color × Size 2D variant grouping",
@@ -104,7 +104,7 @@ export const SEO_LANDING_PAGES: Record<string, SeoLandingConfig> = {
       },
       {
         q: "What if a lookbook doesn't list barcodes or weights?",
-        a: "Missing fields are left cleanly blank—our schema-locked extractor never hallucinates fake barcodes, weights, or MSRPs.",
+        a: "They are left blank. The extractor is instructed to return nothing for barcodes, weights, or MSRPs that aren't printed in the PDF rather than guess, and you can review every row in the editor before downloading.",
       },
     ],
   },
@@ -144,7 +144,7 @@ export const SEO_LANDING_PAGES: Record<string, SeoLandingConfig> = {
     faqs: [
       {
         q: "Are my supplier invoices stored on your servers?",
-        a: "No. Uploaded PDFs are processed in memory and are not saved by us. Their pages are sent to Google's Gemini API only to extract product data.",
+        a: "No. Uploaded PDFs are processed in memory and are not saved on our servers. Their pages are sent to Google's Gemini API only to extract product data. If you pay, your Polar receipt keeps the file name and a fingerprint of the file so the payment unlocks only that PDF.",
       },
       {
         q: "Does it require installing a Shopify app or granting Admin access?",

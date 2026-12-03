@@ -1,5 +1,7 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
+import { CONTAINER, SiteFooter, SiteHeader } from "@/components/SiteChrome";
+
+export { CONTACT_EMAIL } from "@/lib/site";
 
 interface LegalLayoutProps {
   eyebrow: string;
@@ -8,8 +10,6 @@ interface LegalLayoutProps {
   children: ReactNode;
 }
 
-export const CONTACT_EMAIL = "jiseok0719@gmail.com";
-
 export default function LegalLayout({
   eyebrow,
   title,
@@ -17,64 +17,26 @@ export default function LegalLayout({
   children,
 }: LegalLayoutProps) {
   return (
-    <div className="min-h-screen">
-      <header className="border-b border-[#DFD8CA] bg-[#F5F2EB]/90 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-4xl items-center justify-between px-5 py-4 sm:px-8">
-          <Link
-            href="/"
-            className="font-editorial text-xl font-bold tracking-tight text-[#1A1917] hover:text-[#1E4D3B]"
-          >
-            CatalogToCSV
-          </Link>
-          <Link
-            href="/"
-            className="font-mono text-xs text-[#4A463E] hover:text-[#1A1917]"
-          >
-            ← Back to Workbench
-          </Link>
-        </div>
-      </header>
+    <div className="flex min-h-screen flex-col bg-[#FBFBFA] text-[#16181A]">
+      <SiteHeader showConvertLink />
 
-      <main className="mx-auto max-w-4xl px-5 py-12 sm:px-8">
-        <div className="rounded-xl border border-[#D8D1C4] bg-[#FFFDF9] p-7 shadow-2xs sm:p-10">
-          <p className="text-[14px] font-medium text-[#B8532A]">
-            {eyebrow}
-          </p>
-          <h1 className="font-editorial mt-2 text-2xl font-bold text-[#1A1917] sm:text-3xl">
+      <main className={`${CONTAINER} flex-1 py-12 sm:py-16`}>
+        <article className="mx-auto max-w-[760px]">
+          <p className="text-[14px] font-semibold text-[#17483A]">{eyebrow}</p>
+          <h1 className="mt-2 text-[32px] font-[650] leading-[1.1] tracking-[-0.03em] sm:text-[40px]">
             {title}
           </h1>
-          <p className="mt-2 font-mono text-xs text-[#7D776C]">
+          <p className="mt-3 text-[13.5px] text-[#5F6468]">
             Last updated: {updatedAt}
           </p>
 
-          <div className="mt-8 space-y-6 text-sm leading-relaxed text-[#3D3A34]">
+          <div className="mt-10 space-y-7 border-t border-[#E6E6E1] pt-8 text-[15px] leading-[1.7] text-[#3D4246]">
             {children}
           </div>
-        </div>
+        </article>
       </main>
 
-      <footer className="mt-8 border-t border-[#DFD8CA]">
-        <div className="mx-auto flex max-w-4xl flex-col items-center justify-between gap-3 px-5 py-6 text-xs text-[#7D776C] sm:flex-row sm:px-8">
-          <p className="font-editorial text-sm text-[#4A463E]">CatalogToCSV</p>
-          <nav className="flex flex-wrap items-center gap-4">
-            <Link href="/terms" className="hover:text-[#1A1917]">
-              Terms of Service
-            </Link>
-            <Link href="/privacy" className="hover:text-[#1A1917]">
-              Privacy Policy
-            </Link>
-            <Link href="/refund" className="hover:text-[#1A1917]">
-              Refund Policy
-            </Link>
-            <a
-              href={`mailto:${CONTACT_EMAIL}`}
-              className="font-mono hover:text-[#1A1917]"
-            >
-              {CONTACT_EMAIL}
-            </a>
-          </nav>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

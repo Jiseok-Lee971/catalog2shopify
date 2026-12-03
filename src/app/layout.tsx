@@ -1,19 +1,11 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono, Newsreader } from "next/font/google";
+import { Inter, JetBrains_Mono } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 
 const inter = Inter({
   subsets: ["latin"],
   variable: "--font-inter",
-  display: "swap",
-});
-
-const newsreader = Newsreader({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  style: ["normal", "italic"],
-  variable: "--font-newsreader",
   display: "swap",
 });
 
@@ -50,7 +42,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "CatalogToCSV — Wholesale PDF to Shopify CSV",
     description:
-      "Turn wholesale PDFs into Shopify-ready CSVs. Free 5-product preview, $5.99 per file, no subscription.",
+      "Turn wholesale PDFs into Shopify-ready CSVs. Free preview of up to 5 products, $5.99 per file, no subscription.",
   },
 };
 
@@ -62,9 +54,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${newsreader.variable} ${jetbrainsMono.variable}`}
+      className={`${inter.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="min-h-screen bg-[#F7F3EA] text-[#191815] antialiased selection:bg-[#1A4735]/15 selection:text-[#1A4735]">
+      <body className="min-h-screen bg-[#FBFBFA] text-[#16181A] antialiased selection:bg-[#17483A]/15 selection:text-[#17483A]">
         {children}
         <Analytics />
       </body>

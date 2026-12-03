@@ -21,9 +21,9 @@ export default function OpenGraphImage() {
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          background: "#F7F3EA",
+          background: "#FBFBFA",
           padding: "64px 72px",
-          color: "#191815",
+          color: "#16181A",
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
@@ -31,9 +31,9 @@ export default function OpenGraphImage() {
             style={{
               width: 44,
               height: 54,
-              border: "4px solid #1A4735",
+              border: "4px solid #17483A",
               borderRadius: 6,
-              background: "#FFFDF9",
+              background: "#FFFFFF",
             }}
           />
           <div style={{ fontSize: 38, fontWeight: 700 }}>CatalogToCSV</div>
@@ -51,7 +51,7 @@ export default function OpenGraphImage() {
           >
             Turn wholesale PDF catalogs into Shopify-ready CSVs
           </div>
-          <div style={{ fontSize: 30, color: "#3F3C36" }}>
+          <div style={{ fontSize: 30, color: "#3D4246" }}>
             Variants grouped, SKUs kept intact. Free preview, $5.99 per file.
           </div>
         </div>
@@ -60,9 +60,9 @@ export default function OpenGraphImage() {
           style={{
             display: "flex",
             flexDirection: "column",
-            border: "2px solid #D8D1C4",
+            border: "2px solid #DADBD5",
             borderRadius: 12,
-            background: "#FFFDF9",
+            background: "#FFFFFF",
             fontSize: 22,
           }}
         >
@@ -72,12 +72,12 @@ export default function OpenGraphImage() {
               style={{
                 display: "flex",
                 padding: "12px 20px",
-                borderTop: i === 0 ? "none" : "1px solid #ECE7DC",
+                borderTop: i === 0 ? "none" : "1px solid #EEEEEA",
               }}
             >
               <div style={{ width: 330, fontWeight: 700 }}>{row[0]}</div>
-              <div style={{ width: 360, color: "#3F3C36" }}>{row[1]}</div>
-              <div style={{ width: 240, color: "#1A4735" }}>{row[2]}</div>
+              <div style={{ width: 360, color: "#3D4246" }}>{row[1]}</div>
+              <div style={{ width: 240, color: "#17483A" }}>{row[2]}</div>
               <div style={{ flex: 1, textAlign: "right", fontWeight: 700 }}>
                 {row[3]}
               </div>

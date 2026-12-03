@@ -27,7 +27,11 @@ Follow every rule strictly:
    - NEVER invent, guess, or fabricate values that are not in the PDF. If a field is missing, return \`null\`.
    - Preserve exact SKU strings and barcodes including ALL leading zeros (e.g., "004812", "012345678905"). Never strip leading zeros.
    - Convert weights to grams (\`weightGrams\`) only when a weight is explicitly stated (1 kg = 1000 g, 1 lb = 453.592 g, 1 oz = 28.3495 g). Otherwise return \`null\`.
-   - Generate 3 to 5 concise, relevant \`tags\` grounded strictly in the PDF content (category, material, collection, style).`;
+   - Generate 3 to 5 concise, relevant \`tags\` grounded strictly in the PDF content (category, material, collection, style).
+
+6. NON-PRODUCT LINES (EXCLUDE):
+   - Only physical merchandise a store would sell becomes a product. NEVER create a product or variant from lines that are not merchandise, even when they carry a price, quantity, or code.
+   - Exclude: shipping, freight, delivery, and handling charges; taxes, VAT, GST, and duties; subtotals, totals, and balances due; discounts, rebates, credits, deposits, and surcharges; order minimums and payment terms (e.g. "Net 30"); bank, wire, and remittance details; trade show, booth, and contact notes.`;
 
 export function buildUserPrompt(mode: ParseMode): string {
   if (mode === "preview") {

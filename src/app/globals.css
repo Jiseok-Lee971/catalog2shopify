@@ -3,22 +3,46 @@
 @theme inline {
   --font-sans: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI",
     Roboto, sans-serif;
-  --font-serif: var(--font-newsreader), Georgia, "Times New Roman", serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo,
     Monaco, Consolas, monospace;
+  /* Serif kept only for the excerpt of a supplier's PDF; system faces, no download. */
+  --font-document: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia,
+    serif;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  background-color: #f7f3ea;
-  color: #191815;
+  background-color: #fbfbfa;
+  color: #16181a;
   font-family: var(--font-sans);
+  font-feature-settings: "cv11", "ss01";
   -webkit-font-smoothing: antialiased;
 }
 
+/* Headings and display copy. Same family as body text, set tighter. */
 .font-editorial {
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
+  letter-spacing: -0.012em;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* Dotted ground used behind the product demo and the closing call to action. */
+.bg-dot-grid {
+  background-image: radial-gradient(#d8dad4 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+.bg-dot-grid-light {
+  background-image: radial-gradient(rgb(255 255 255 / 0.08) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+[id] {
+  scroll-margin-top: 24px;
 }

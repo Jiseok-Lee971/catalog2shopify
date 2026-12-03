@@ -17,8 +17,14 @@ import {
   RotateCcw,
   SlidersHorizontal,
   Trash2,
+  Upload,
   X,
 } from "lucide-react";
+import SampleRunDemo from "@/components/SampleRunDemo";
+import {
+  OPEN_PICKER_EVENT,
+  TRY_SAMPLE_EVENT,
+} from "@/components/ConverterTriggers";
 import type { CatalogExtraction, ProductData } from "@/lib/schema";
 import {
   computeVariantPricing,
@@ -52,6 +58,7 @@ const MARKUP_PRESETS = [1.5, 2.0, 2.5, 3.0];
 const SAMPLE_PDF_URL = "/sample-wholesale-line-sheet.pdf";
 const SAMPLE_PDF_NAME = "sample-wholesale-line-sheet.pdf";
 const SAVED_SESSION_STORAGE_KEY = "catalogtocsv_unlocked_session_v1";
+const NON_BREAKING_HYPHEN = String.fromCharCode(0x2011);
 
 interface PersistedUnlockedSession {
   version: 1;
@@ -72,6 +79,7 @@ interface PersistedUnlockedSession {
 export interface CatalogConverterProps {
   isPaymentLive?: boolean;
   defaultPlatform?: ExportPlatform;
+  heroEyebrow?: string;
   heroTitle?: string;
   heroSubtitle?: string;
 }
@@ -145,309 +153,10 @@ function triggerBrowserCsvDownload(csvContent: string, fileName: string) {
   window.URL.revokeObjectURL(url);
 }
 
-function MerinoBeanieIllustration() {
-  return (
-    <svg
-      viewBox="0 0 180 155"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      className="h-auto w-full drop-shadow-[0_10px_12px_rgba(25,24,21,0.22)]"
-      aria-hidden="true"
-    >
-      <defs>
-        <linearGradient
-          id="beanieCrown"
-          x1="25"
-          y1="18"
-          x2="155"
-          y2="115"
-          gradientUnits="userSpaceOnUse"
-        >
-          <stop offset="0%" stopColor="#3B593F" />
-          <stop offset="48%" stopColor="#2A4430" />
-          <stop offset="100%" stopColor="#1B3021" />
-        </linearGradient>
-        <linearGradient
-          id="beanieCuff"
-          x1="20"
-          y1="92"
-          x2="160"
-          y2="145"
-          gradientUnits="userSpaceOnUse"
-        >
-          <stop offset="0%" stopColor="#35523A" />
-          <stop offset="55%" stopColor="#263F2C" />
-          <stop offset="100%" stopColor="#182B1E" />
-        </linearGradient>
-      </defs>
-
-      <ellipse
-        cx="90"
-        cy="143"
-        rx="68"
-        ry="8"
-        fill="#191815"
-        fillOpacity="0.14"
-      />
-      <path
-        d="M27 104C27 52 52 18 90 18C128 18 153 52 153 104H27Z"
-        fill="url(#beanieCrown)"
-      />
-      <path
-        d="M90 18V100"
-        stroke="#16261A"
-        strokeWidth="2.4"
-        strokeOpacity="0.55"
-      />
-      <path
-        d="M77 20C74 48 72 74 71 100"
-        stroke="#16261A"
-        strokeWidth="2.2"
-        strokeOpacity="0.5"
-      />
-      <path
-        d="M103 20C106 48 108 74 109 100"
-        stroke="#16261A"
-        strokeWidth="2.2"
-        strokeOpacity="0.5"
-      />
-      <path
-        d="M64 25C58 51 55 76 54 100"
-        stroke="#16261A"
-        strokeWidth="2.1"
-        strokeOpacity="0.48"
-      />
-      <path
-        d="M116 25C122 51 125 76 126 100"
-        stroke="#16261A"
-        strokeWidth="2.1"
-        strokeOpacity="0.48"
-      />
-      <path
-        d="M51 35C44 58 40 79 39 100"
-        stroke="#16261A"
-        strokeWidth="2"
-        strokeOpacity="0.45"
-      />
-      <path
-        d="M129 35C136 58 140 79 141 100"
-        stroke="#16261A"
-        strokeWidth="2"
-        strokeOpacity="0.45"
-      />
-
-      <path
-        d="M83 22C81 48 80 73 79 98"
-        stroke="#5E8062"
-        strokeWidth="1.2"
-        strokeOpacity="0.32"
-      />
-      <path
-        d="M96 22C98 48 99 73 100 98"
-        stroke="#5E8062"
-        strokeWidth="1.2"
-        strokeOpacity="0.32"
-      />
-      <path
-        d="M70 26C65 51 62 75 61 98"
-        stroke="#5E8062"
-        strokeWidth="1.1"
-        strokeOpacity="0.28"
-      />
-      <path
-        d="M110 26C115 51 118 75 119 98"
-        stroke="#5E8062"
-        strokeWidth="1.1"
-        strokeOpacity="0.28"
-      />
-
-      <rect
-        x="17"
-        y="94"
-        width="146"
-        height="46"
-        rx="12"
-        fill="url(#beanieCuff)"
-      />
-      <path
-        d="M28 96H152"
-        stroke="#628466"
-        strokeWidth="1.4"
-        strokeOpacity="0.38"
-        strokeLinecap="round"
-      />
-
-      {[31, 44, 57, 70, 83, 96, 109, 122, 135, 148].map((x) => (
-        <g key={x}>
-          <line
-            x1={x}
-            y1="96"
-            x2={x}
-            y2="138"
-            stroke="#132117"
-            strokeWidth="2.4"
-            strokeOpacity="0.58"
-          />
-          <line
-            x1={x + 4}
-            y1="97"
-            x2={x + 4}
-            y2="137"
-            stroke="#597B5D"
-            strokeWidth="1.1"
-            strokeOpacity="0.26"
-          />
-        </g>
-      ))}
-    </svg>
-  );
-}
-
-function ExamplePaperCollage() {
-  return (
-    <div className="relative mx-auto w-full max-w-[490px] pt-2 pb-10 sm:pb-16">
-      <div className="relative -rotate-[3deg] rounded-[3px] border border-[#DDD3C0] bg-gradient-to-br from-[#F4ECDC] via-[#EEE5D3] to-[#E6DBC6] p-5 shadow-[0_14px_30px_-14px_rgba(25,24,21,0.28)] sm:p-6">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute top-0 right-0 h-7 w-7 bg-gradient-to-bl from-[#F7F3EA] via-[#F7F3EA] to-transparent"
-          style={{ clipPath: "polygon(0 0, 100% 0, 100% 100%)" }}
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute top-0 right-0 h-7 w-7 bg-gradient-to-tr from-[#D5C9B2] to-[#F2E9D8] shadow-[-2px_2px_4px_rgba(25,24,21,0.12)]"
-          style={{ clipPath: "polygon(0 0, 0 100%, 100% 100%)" }}
-        />
-
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute top-2.5 left-3 font-mono text-[11px] text-[#9C9280]/70"
-        >
-          +
-        </span>
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute bottom-2.5 left-3 font-mono text-[11px] text-[#9C9280]/70"
-        >
-          +
-        </span>
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute top-2.5 right-9 font-mono text-[12px] text-[#9C9280]/70"
-        >
-          +
-        </span>
-
-        <div className="pr-5 pl-2">
-          <p className="font-editorial text-[13px] italic text-[#3F3A32]">
-            Example supplier PDF
-          </p>
-          <div className="mt-1 h-[1px] w-full bg-[#9D3B36]/45" />
-
-          <h3 className="font-editorial mt-3 text-[23px] font-bold tracking-[0.06em] text-[#7E2B27] sm:text-[26px]">
-            MERINO BEANIE
-          </h3>
-
-          <div className="mt-3 grid grid-cols-12 items-center gap-3 pb-10 sm:pb-12">
-            <div className="col-span-5">
-              <MerinoBeanieIllustration />
-            </div>
-
-            <div className="col-span-7 space-y-2 text-[13px] text-[#26231F]">
-              <div className="flex items-baseline justify-between border-b border-[#C6BBA6] pb-1">
-                <span className="font-editorial text-[14px]">Forest</span>
-                <span className="font-mono text-[12px] tracking-tight">
-                  00912-GRN
-                </span>
-              </div>
-              <div className="flex items-baseline justify-between border-b border-[#C6BBA6] pb-1">
-                <span className="font-editorial text-[14px]">Navy</span>
-                <span className="font-mono text-[12px] tracking-tight">
-                  00912-NVY
-                </span>
-              </div>
-              <div className="flex flex-wrap items-baseline justify-between gap-x-3 pt-2 text-[12.5px]">
-                <span>
-                  <span className="font-editorial italic text-[#5B5449]">
-                    Unit cost
-                  </span>{" "}
-                  <span className="font-mono font-semibold text-[#191815]">
-                    $14.25
-                  </span>
-                </span>
-                <span>
-                  <span className="font-editorial italic text-[#5B5449]">
-                    MSRP
-                  </span>{" "}
-                  <span className="font-mono font-semibold text-[#191815]">
-                    $34.00
-                  </span>
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="relative z-10 -mt-14 ml-auto w-[92%] rounded-[4px] border border-[#DDD6C7] bg-[#FFFDF9] p-4 shadow-[0_16px_36px_-14px_rgba(25,24,21,0.22)] sm:-mt-16 sm:w-[88%] sm:p-5">
-        <p className="font-editorial text-[19px] font-bold text-[#1A4735]">
-          Example CSV preview
-        </p>
-
-        <div className="mt-3 overflow-hidden">
-          <table className="w-full border-collapse text-left text-[12.5px] tabular-nums">
-            <thead>
-              <tr className="border-y border-[#DCD5C7] bg-[#EFECE3] font-sans text-[12.5px] font-semibold text-[#2A2824]">
-                <th className="px-2.5 py-1.5">Color</th>
-                <th className="px-2.5 py-1.5">SKU</th>
-                <th className="px-2.5 py-1.5 text-right">Cost</th>
-                <th className="px-2.5 py-1.5 text-right">Price</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#E7E1D4] text-[#191815]">
-              <tr>
-                <td className="px-2.5 py-2 font-editorial text-[13.5px]">
-                  Forest
-                </td>
-                <td className="px-2.5 py-2 font-mono text-[12.5px]">
-                  00912-GRN
-                </td>
-                <td className="px-2.5 py-2 text-right font-mono text-[12px]">
-                  $14.25
-                </td>
-                <td className="px-2.5 py-2 text-right font-mono text-[12px] font-medium">
-                  $34.00
-                </td>
-              </tr>
-              <tr>
-                <td className="px-2.5 py-2 font-editorial text-[13.5px]">
-                  Navy
-                </td>
-                <td className="px-2.5 py-2 font-mono text-[12.5px]">
-                  00912-NVY
-                </td>
-                <td className="px-2.5 py-2 text-right font-mono text-[12px]">
-                  $14.25
-                </td>
-                <td className="px-2.5 py-2 text-right font-mono text-[12px] font-medium">
-                  $34.00
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div className="mt-2.5 flex items-center justify-between border-t border-[#E7E1D4] pt-2 font-editorial text-[13px] italic">
-          <span className="text-[#2A2824]">Merino Beanie</span>
-          <span className="text-[#7D776C]">Draft</span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export default function CatalogConverter({
   isPaymentLive = false,
   defaultPlatform = "shopify",
+  heroEyebrow = "For Shopify and WooCommerce stores",
   heroTitle = "Turn wholesale PDFs into Shopify-ready CSVs.",
   heroSubtitle = "Group variants, keep SKUs intact, and preview up to 5 products free.",
 }: CatalogConverterProps) {
@@ -787,6 +496,42 @@ export default function CatalogConverter({
     }
   };
 
+  // "Choose a PDF" and "Try the sample" buttons elsewhere on the page
+  // (header, pricing card, closing banner) reach the converter through these
+  // events. The handlers are refreshed after every render so they always see
+  // current state; the listeners are attached once.
+  const externalTriggersRef = useRef({
+    openPicker: () => {},
+    trySample: () => {},
+  });
+  useEffect(() => {
+    const busy = isLoadingPreview || isDownloadingFull || isLoadingSample;
+    const scrollToConverter = () =>
+      document
+        .getElementById("convert")
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    externalTriggersRef.current = {
+      openPicker: () => {
+        scrollToConverter();
+        if (!busy) fileInputRef.current?.click();
+      },
+      trySample: () => {
+        scrollToConverter();
+        if (!busy) void handleTrySample();
+      },
+    };
+  });
+  useEffect(() => {
+    const onOpenPicker = () => externalTriggersRef.current.openPicker();
+    const onTrySample = () => externalTriggersRef.current.trySample();
+    window.addEventListener(OPEN_PICKER_EVENT, onOpenPicker);
+    window.addEventListener(TRY_SAMPLE_EVENT, onTrySample);
+    return () => {
+      window.removeEventListener(OPEN_PICKER_EVENT, onOpenPicker);
+      window.removeEventListener(TRY_SAMPLE_EVENT, onTrySample);
+    };
+  }, []);
+
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     setIsDragging(false);
@@ -1118,11 +863,11 @@ export default function CatalogConverter({
       : "Exact";
 
   const renderMerchandisingControls = () => (
-    <div className="space-y-3.5 rounded-lg border border-[#DCD5C7] bg-[#FFFDF9] p-4 shadow-2xs">
+    <div className="space-y-3.5 rounded-lg border border-[#E0E0DA] bg-[#FFFFFF] p-4 shadow-2xs">
       {/* Row 1: Markup + Psychological Price Rounding */}
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
-          <label className="block font-mono text-[10.5px] uppercase tracking-wider text-[#6B665C]">
+          <label className="block font-mono text-[10.5px] uppercase tracking-wider text-[#5F6468]">
             Wholesale Markup
           </label>
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
@@ -1135,15 +880,15 @@ export default function CatalogConverter({
                   onClick={() => handlePresetClick(preset)}
                   className={`rounded px-2.5 py-1 font-mono text-xs font-medium transition ${
                     active
-                      ? "bg-[#1A4735] text-[#FFFDF9]"
-                      : "border border-[#D8D1C4] bg-white text-[#4A463E] hover:border-[#1A4735]"
+                      ? "bg-[#17483A] text-[#FFFFFF]"
+                      : "border border-[#DADBD5] bg-white text-[#474C50] hover:border-[#17483A]"
                   }`}
                 >
                   {preset.toFixed(1)}x
                 </button>
               );
             })}
-            <div className="flex items-center rounded border border-[#D8D1C4] bg-white px-2 py-0.5 focus-within:border-[#1A4735]">
+            <div className="flex items-center rounded border border-[#DADBD5] bg-white px-2 py-0.5 focus-within:border-[#17483A]">
               <input
                 type="number"
                 step="0.1"
@@ -1152,9 +897,9 @@ export default function CatalogConverter({
                 aria-label="Custom markup multiplier"
                 value={customMarkupInput}
                 onChange={(e) => handleCustomMarkupChange(e.target.value)}
-                className="w-11 bg-transparent text-right font-mono text-xs font-semibold text-[#191815] outline-none"
+                className="w-11 bg-transparent text-right font-mono text-xs font-semibold text-[#16181A] outline-none"
               />
-              <span className="ml-0.5 font-mono text-[11px] text-[#6B665C]">
+              <span className="ml-0.5 font-mono text-[11px] text-[#5F6468]">
                 x
               </span>
             </div>
@@ -1162,7 +907,7 @@ export default function CatalogConverter({
         </div>
 
         <div>
-          <label className="block font-mono text-[10.5px] uppercase tracking-wider text-[#6B665C]">
+          <label className="block font-mono text-[10.5px] uppercase tracking-wider text-[#5F6468]">
             Price Rounding (Psychological Ending)
           </label>
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
@@ -1180,8 +925,8 @@ export default function CatalogConverter({
                 onClick={() => setPriceRounding(opt.id)}
                 className={`rounded px-2.5 py-1 font-mono text-xs font-medium transition ${
                   priceRounding === opt.id
-                    ? "bg-[#1A4735] text-[#FFFDF9]"
-                    : "border border-[#D8D1C4] bg-white text-[#4A463E] hover:border-[#1A4735]"
+                    ? "bg-[#17483A] text-[#FFFFFF]"
+                    : "border border-[#DADBD5] bg-white text-[#474C50] hover:border-[#17483A]"
                 }`}
               >
                 {opt.label}
@@ -1192,9 +937,9 @@ export default function CatalogConverter({
       </div>
 
       {/* Row 2: MSRP / Compare-at Rule + Target Platform */}
-      <div className="grid gap-3 border-t border-dashed border-[#E5DFD3] pt-3 sm:grid-cols-2">
+      <div className="grid gap-3 border-t border-dashed border-[#E6E6E1] pt-3 sm:grid-cols-2">
         <div>
-          <label className="block font-mono text-[10.5px] uppercase tracking-wider text-[#6B665C]">
+          <label className="block font-mono text-[10.5px] uppercase tracking-wider text-[#5F6468]">
             When Supplier Lists MSRP
           </label>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -1203,8 +948,8 @@ export default function CatalogConverter({
               onClick={() => setCompareAtMode("none")}
               className={`rounded px-2.5 py-1 text-xs font-medium transition ${
                 compareAtMode === "none"
-                  ? "bg-[#1A4735] text-[#FFFDF9]"
-                  : "border border-[#D8D1C4] bg-white text-[#4A463E] hover:border-[#1A4735]"
+                  ? "bg-[#17483A] text-[#FFFFFF]"
+                  : "border border-[#DADBD5] bg-white text-[#474C50] hover:border-[#17483A]"
               }`}
             >
               Use MSRP as Price
@@ -1214,8 +959,8 @@ export default function CatalogConverter({
               onClick={() => setCompareAtMode("msrp_compare")}
               className={`rounded px-2.5 py-1 text-xs font-medium transition ${
                 compareAtMode === "msrp_compare"
-                  ? "bg-[#1A4735] text-[#FFFDF9]"
-                  : "border border-[#D8D1C4] bg-white text-[#4A463E] hover:border-[#1A4735]"
+                  ? "bg-[#17483A] text-[#FFFFFF]"
+                  : "border border-[#DADBD5] bg-white text-[#474C50] hover:border-[#17483A]"
               }`}
             >
               Sale Mode (MSRP → Compare-at)
@@ -1224,7 +969,7 @@ export default function CatalogConverter({
         </div>
 
         <div>
-          <label className="block font-mono text-[10.5px] uppercase tracking-wider text-[#6B665C]">
+          <label className="block font-mono text-[10.5px] uppercase tracking-wider text-[#5F6468]">
             Default CSV Format
           </label>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -1233,8 +978,8 @@ export default function CatalogConverter({
               onClick={() => setExportPlatform("shopify")}
               className={`rounded px-2.5 py-1 text-xs font-medium transition ${
                 exportPlatform === "shopify"
-                  ? "bg-[#1A4735] text-[#FFFDF9]"
-                  : "border border-[#D8D1C4] bg-white text-[#4A463E] hover:border-[#1A4735]"
+                  ? "bg-[#17483A] text-[#FFFFFF]"
+                  : "border border-[#DADBD5] bg-white text-[#474C50] hover:border-[#17483A]"
               }`}
             >
               Shopify CSV
@@ -1244,8 +989,8 @@ export default function CatalogConverter({
               onClick={() => setExportPlatform("woocommerce")}
               className={`rounded px-2.5 py-1 text-xs font-medium transition ${
                 exportPlatform === "woocommerce"
-                  ? "bg-[#1A4735] text-[#FFFDF9]"
-                  : "border border-[#D8D1C4] bg-white text-[#4A463E] hover:border-[#1A4735]"
+                  ? "bg-[#17483A] text-[#FFFFFF]"
+                  : "border border-[#DADBD5] bg-white text-[#474C50] hover:border-[#17483A]"
               }`}
             >
               WooCommerce CSV
@@ -1255,11 +1000,11 @@ export default function CatalogConverter({
       </div>
 
       {/* Row 3: Bulk Vendor Override + Extra Season Tags */}
-      <div className="grid gap-3 border-t border-dashed border-[#E5DFD3] pt-3 sm:grid-cols-2">
+      <div className="grid gap-3 border-t border-dashed border-[#E6E6E1] pt-3 sm:grid-cols-2">
         <div>
           <label
             htmlFor="vendor-override-input"
-            className="block font-mono text-[10.5px] uppercase tracking-wider text-[#6B665C]"
+            className="block font-mono text-[10.5px] uppercase tracking-wider text-[#5F6468]"
           >
             Override Vendor / Brand (Optional)
           </label>
@@ -1269,14 +1014,14 @@ export default function CatalogConverter({
             placeholder="Keep PDF supplier name"
             value={vendorOverride}
             onChange={(e) => setVendorOverride(e.target.value)}
-            className="mt-1 w-full rounded border border-[#D8D1C4] bg-white px-2.5 py-1.5 text-xs text-[#191815] outline-none placeholder:text-[#A39C8E] focus:border-[#1A4735]"
+            className="mt-1 w-full rounded border border-[#DADBD5] bg-white px-2.5 py-1.5 text-xs text-[#16181A] outline-none placeholder:text-[#969A9E] focus:border-[#17483A]"
           />
         </div>
 
         <div>
           <label
             htmlFor="extra-tags-input"
-            className="block font-mono text-[10.5px] uppercase tracking-wider text-[#6B665C]"
+            className="block font-mono text-[10.5px] uppercase tracking-wider text-[#5F6468]"
           >
             Append Tags to Every Product (Optional)
           </label>
@@ -1286,7 +1031,7 @@ export default function CatalogConverter({
             placeholder="e.g. FW26, Wholesale, New Arrival"
             value={extraTags}
             onChange={(e) => setExtraTags(e.target.value)}
-            className="mt-1 w-full rounded border border-[#D8D1C4] bg-white px-2.5 py-1.5 text-xs text-[#191815] outline-none placeholder:text-[#A39C8E] focus:border-[#1A4735]"
+            className="mt-1 w-full rounded border border-[#DADBD5] bg-white px-2.5 py-1.5 text-xs text-[#16181A] outline-none placeholder:text-[#969A9E] focus:border-[#17483A]"
           />
         </div>
       </div>
@@ -1307,19 +1052,25 @@ export default function CatalogConverter({
         }}
       />
 
-      {/* Editorial 2-Column Hero */}
-      <section className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
-        {/* Left: Headline + Direct Dropzone + Pricing */}
-        <div className="lg:col-span-6">
-          <h1 className="font-editorial text-[40px] font-bold leading-[1.08] tracking-[-0.02em] text-[#191815] sm:text-[52px]">
-            {heroTitle}
+      {/* Hero: headline, dropzone and price on the left, a real sample run on the right */}
+      <section
+        id="convert"
+        className="flex flex-col gap-11 lg:flex-row lg:items-center lg:gap-16"
+      >
+        <div className="w-full max-w-[540px] lg:w-[42%] lg:shrink-0">
+          <p className="text-[14.5px] font-semibold text-[#17483A]">
+            {heroEyebrow}
+          </p>
+          <h1 className="mt-4 text-[40px] font-[650] leading-[1.05] tracking-[-0.035em] text-balance text-[#16181A] sm:text-[52px] lg:text-[50px] xl:text-[57px]">
+            {/* Non-breaking hyphens keep words like "Shopify-ready" on one line */}
+            {heroTitle.replace(/-/g, NON_BREAKING_HYPHEN)}
           </h1>
 
-          <p className="font-editorial mt-5 max-w-[460px] text-[18px] leading-[1.5] text-[#2F2D28]">
+          <p className="mt-5 max-w-[460px] text-[17px] leading-[1.55] text-pretty text-[#3D4246] sm:text-[19px]">
             {heroSubtitle}
           </p>
 
-          {/* Dashed Dropzone Box */}
+          {/* Dropzone: the whole box opens the picker */}
           <div
             onDrop={handleDrop}
             onDragOver={handleDragOver}
@@ -1331,6 +1082,7 @@ export default function CatalogConverter({
             }
             role="button"
             tabIndex={0}
+            aria-label="Choose a PDF or drop it here"
             onKeyDown={(e) => {
               if (e.key === "Enter" || e.key === " ") {
                 e.preventDefault();
@@ -1339,10 +1091,10 @@ export default function CatalogConverter({
                 }
               }
             }}
-            className={`mt-7 flex cursor-pointer flex-col items-center justify-center rounded-xl border-[1.5px] border-dashed px-6 py-7 text-center transition ${
+            className={`group mt-9 flex cursor-pointer flex-col items-center justify-center gap-3.5 rounded-[14px] border-[1.5px] border-dashed bg-white px-6 pb-[26px] pt-[30px] text-center transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#17483A] ${
               isDragging
-                ? "border-[#1A4735] bg-[#1A4735]/6"
-                : "border-[#B8AFA0] bg-[#FAF6ED]/70 hover:border-[#1A4735] hover:bg-[#FBF8F0]"
+                ? "border-[#17483A] bg-[#F3F7F5]"
+                : "border-[#CDCEC7] hover:border-[#17483A]/60"
             } ${
               isLoadingPreview || isDownloadingFull
                 ? "pointer-events-none opacity-75"
@@ -1351,12 +1103,12 @@ export default function CatalogConverter({
           >
             {selectedFile ? (
               <div className="flex flex-col items-center gap-3">
-                <div className="flex items-center gap-2 rounded-md border border-[#D8D1C4] bg-[#FFFDF9] px-3.5 py-2 shadow-2xs">
-                  <FileText className="h-4 w-4 text-[#1A4735]" />
-                  <span className="max-w-[240px] truncate font-mono text-xs font-semibold text-[#191815]">
+                <div className="flex items-center gap-2 rounded-lg border border-[#E0E0DA] bg-[#FAFAF8] px-3.5 py-2">
+                  <FileText className="h-4 w-4 text-[#17483A]" />
+                  <span className="max-w-[240px] truncate font-mono text-xs font-semibold text-[#16181A]">
                     {selectedFile.name}
                   </span>
-                  <span className="font-mono text-[11px] text-[#6B665C]">
+                  <span className="font-mono text-[11px] text-[#5F6468]">
                     ({formatFileSize(selectedFile.size)})
                   </span>
                 </div>
@@ -1367,7 +1119,7 @@ export default function CatalogConverter({
                       e.stopPropagation();
                       void runPreviewExtraction(selectedFile, markupMultiplier);
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-md bg-[#1A4735] px-4 py-2 font-editorial text-sm font-medium text-[#FFFDF9] transition hover:bg-[#143729]"
+                    className="inline-flex h-10 items-center gap-1.5 rounded-[9px] bg-[#17483A] px-4 text-sm font-semibold text-white transition hover:bg-[#113A2E]"
                   >
                     <RefreshCw className="h-3.5 w-3.5" />
                     Re-run preview
@@ -1378,7 +1130,7 @@ export default function CatalogConverter({
                       e.stopPropagation();
                       handleReset();
                     }}
-                    className="inline-flex items-center gap-1 rounded-md border border-[#D7D0C1] bg-[#FFFDF9] px-3 py-2 text-xs font-medium text-[#5A554C] transition hover:text-[#191815]"
+                    className="inline-flex h-10 items-center gap-1 rounded-[9px] border border-[#E0E0DA] bg-white px-3 text-sm font-medium text-[#55595E] transition hover:text-[#16181A]"
                   >
                     <X className="h-3.5 w-3.5" />
                     Clear
@@ -1387,10 +1139,11 @@ export default function CatalogConverter({
               </div>
             ) : (
               <>
-                <span className="inline-flex items-center justify-center rounded-lg bg-[#1A4735] px-9 py-3 font-editorial text-[19px] font-medium text-[#FFFDF9] shadow-[0_2px_6px_rgba(26,71,53,0.22)] transition hover:bg-[#143729]">
+                <span className="inline-flex h-[52px] items-center justify-center gap-2.5 rounded-[10px] bg-[#17483A] px-7 text-base font-semibold text-white shadow-[0_1px_2px_rgba(16,24,20,0.14),inset_0_1px_0_rgba(255,255,255,0.14)] transition group-hover:bg-[#113A2E]">
+                  <Upload className="h-[18px] w-[18px]" aria-hidden="true" />
                   Choose a PDF
                 </span>
-                <p className="mt-3 text-[13px] text-[#4A463E]">
+                <p className="text-sm text-[#5F6468]">
                   or drop it here. Any supplier PDF up to 25 MB.
                 </p>
               </>
@@ -1399,13 +1152,13 @@ export default function CatalogConverter({
 
           {/* No PDF at hand: run a real extraction on a fictional sample */}
           {!selectedFile && (
-            <p className="mt-2.5 text-center text-[13px] text-[#4A463E]">
+            <p className="mt-3.5 text-center text-sm text-[#5F6468]">
               No PDF handy?{" "}
               <button
                 type="button"
                 onClick={() => void handleTrySample()}
                 disabled={isLoadingSample}
-                className="font-semibold text-[#1A4735] underline decoration-[#1A4735]/40 underline-offset-2 transition hover:decoration-[#1A4735] disabled:opacity-60"
+                className="font-semibold text-[#17483A] underline decoration-[#17483A]/35 underline-offset-[3px] transition hover:decoration-[#17483A] disabled:opacity-60"
               >
                 {isLoadingSample ? "Loading sample…" : "Try a sample line sheet"}
               </button>{" "}
@@ -1413,28 +1166,27 @@ export default function CatalogConverter({
                 href={SAMPLE_PDF_URL}
                 target="_blank"
                 rel="noopener"
-                className="text-[#6B665C] underline decoration-[#6B665C]/30 underline-offset-2 hover:text-[#191815]"
+                className="text-[#5F6468] underline decoration-[#5F6468]/30 underline-offset-[3px] hover:text-[#16181A]"
               >
                 (view the PDF)
               </a>
             </p>
           )}
 
-          {/* Pricing Line + Discreet Pricing Rules Button */}
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+          {/* Price line + pricing rules toggle */}
+          <div className="mt-7 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-t border-[#E6E6E1] pt-5">
             <div>
-              <p className="font-editorial text-[17px] text-[#2A2824]">
-                Full CSV{" "}
-                <span className="font-sans text-[19px] font-bold text-[#1A4735]">
+              <p className="text-[15px] text-[#3D4246]">
+                <span className="text-[22px] font-[650] tracking-[-0.02em] text-[#16181A] tabular-nums">
                   $5.99
                 </span>{" "}
                 per file, no subscription
               </p>
-              <p className="mt-0.5 text-[12px] text-[#6B665C]">
+              <p className="mt-1 text-[13.5px] text-[#5F6468]">
                 Full refund within 14 days if extraction fails.{" "}
                 <a
                   href="/refund"
-                  className="underline decoration-[#6B665C]/30 underline-offset-2 hover:text-[#191815]"
+                  className="underline decoration-[#5F6468]/30 underline-offset-[3px] hover:text-[#16181A]"
                 >
                   Refund policy
                 </a>
@@ -1444,10 +1196,11 @@ export default function CatalogConverter({
             <button
               type="button"
               onClick={() => setShowMarkupControls((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 rounded-md border border-[#D7D0C1] bg-[#FFFDF9] px-2.5 py-1 font-mono text-[11px] text-[#4A463E] transition hover:border-[#1A4735] hover:text-[#1A4735]"
+              aria-expanded={showMarkupControls}
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#E0E0DA] bg-white px-3 text-[12.5px] font-medium text-[#474C50] transition hover:border-[#17483A] hover:text-[#17483A]"
             >
-              <SlidersHorizontal className="h-3 w-3" />
-              Rules: {markupMultiplier.toFixed(2).replace(/\.00$/, ".0")}x ·{" "}
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              Pricing rules: {markupMultiplier.toFixed(2).replace(/\.00$/, ".0")}x,{" "}
               {roundingLabel}
             </button>
           </div>
@@ -1458,9 +1211,8 @@ export default function CatalogConverter({
           )}
         </div>
 
-        {/* Right: Tactile Overlapping Paper Collage */}
-        <div className="lg:col-span-6">
-          <ExamplePaperCollage />
+        <div className="min-w-0 flex-1">
+          <SampleRunDemo />
         </div>
       </section>
 
@@ -1490,22 +1242,22 @@ export default function CatalogConverter({
 
       {/* Download Success Banner */}
       {downloadSummary && (
-        <div className="flex items-start gap-3 rounded-lg border border-[#1A4735]/30 bg-[#EEF5F1] p-4 text-sm text-[#173A2C]">
-          <Check className="mt-0.5 h-4.5 w-4.5 shrink-0 text-[#1A4735]" />
+        <div className="flex items-start gap-3 rounded-lg border border-[#17483A]/30 bg-[#EEF5F1] p-4 text-sm text-[#113A2E]">
+          <Check className="mt-0.5 h-4.5 w-4.5 shrink-0 text-[#17483A]" />
           <div className="flex-1">
             <p className="font-semibold">
               {downloadSummary.platform === "woocommerce"
                 ? "Your WooCommerce CSV has been downloaded."
                 : "Your Shopify CSV has been downloaded."}
             </p>
-            <p className="mt-0.5 text-xs text-[#2B5846]">
+            <p className="mt-0.5 text-xs text-[#17483A]">
               <span className="font-mono font-semibold">
                 {downloadSummary.fileName}
               </span>{" "}
               — {downloadSummary.productCount} products (
               {downloadSummary.variantCount} variant rows)
             </p>
-            <p className="mt-1 text-xs text-[#436C5B]">
+            <p className="mt-1 text-xs text-[#3E6253]">
               You can edit any title, SKU, option, or price in the unlocked
               table below and re-download as many times as you like.
             </p>
@@ -1515,15 +1267,15 @@ export default function CatalogConverter({
 
       {/* Loading State (Preview or Full Multi-Chunk Extraction) */}
       {(isLoadingPreview || isDownloadingFull) && (
-        <div className="rounded-xl border border-[#D8D1C4] bg-[#FFFDF9] px-6 py-10 text-center">
-          <Loader2 className="mx-auto mb-3.5 h-6 w-6 animate-spin text-[#1A4735]" />
-          <p className="font-editorial text-xl font-semibold text-[#191815]">
+        <div className="rounded-xl border border-[#DADBD5] bg-[#FFFFFF] px-6 py-10 text-center">
+          <Loader2 className="mx-auto mb-3.5 h-6 w-6 animate-spin text-[#17483A]" />
+          <p className="font-editorial text-xl font-semibold text-[#16181A]">
             {isDownloadingFull
               ? extractionProgress ||
                 "Extracting full catalog and unlocking inline editor…"
               : "Reading your catalog and grouping variants…"}
           </p>
-          <p className="mt-1.5 text-xs text-[#6B665C]">
+          <p className="mt-1.5 text-xs text-[#5F6468]">
             Matching colors &amp; sizes, preserving leading-zero SKUs, and
             checking tiered wholesale prices.
           </p>
@@ -1532,9 +1284,9 @@ export default function CatalogConverter({
 
       {/* Banner to switch back if user is previewing a new PDF while a paid session is saved */}
       {!unlockedCatalog && savedBackupSession && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#1A4735]/30 bg-[#EEF5F1] px-4 py-3 text-xs text-[#173A2C]">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#17483A]/30 bg-[#EEF5F1] px-4 py-3 text-xs text-[#113A2E]">
           <div className="flex items-center gap-2">
-            <History className="h-4 w-4 shrink-0 text-[#1A4735]" />
+            <History className="h-4 w-4 shrink-0 text-[#17483A]" />
             <span>
               Saved unlocked catalog in this browser:{" "}
               <strong className="font-mono font-semibold">
@@ -1546,7 +1298,7 @@ export default function CatalogConverter({
           <button
             type="button"
             onClick={restoreSavedSession}
-            className="rounded-md bg-[#1A4735] px-3 py-1.5 font-semibold text-[#FFFDF9] transition hover:bg-[#143729]"
+            className="rounded-md bg-[#17483A] px-3 py-1.5 font-semibold text-[#FFFFFF] transition hover:bg-[#113A2E]"
           >
             Reopen your unlocked editor
           </button>
@@ -1555,17 +1307,17 @@ export default function CatalogConverter({
 
       {/* UNLOCKED FULL INLINE SPREADSHEET EDITOR */}
       {unlockedCatalog && !isDownloadingFull && unlockedFileName && (
-        <section className="overflow-hidden rounded-xl border border-[#1A4735]/35 bg-[#FFFDF9] shadow-[0_16px_40px_-22px_rgba(25,24,21,0.24)]">
+        <section className="overflow-hidden rounded-xl border border-[#17483A]/35 bg-[#FFFFFF] shadow-[0_16px_40px_-22px_rgba(25,24,21,0.24)]">
           {/* Unlocked Editor Top Toolbar */}
-          <div className="flex flex-col gap-4 border-b border-[#E2DBD0] bg-[#FAF7F0] px-5 py-4 sm:px-6">
+          <div className="flex flex-col gap-4 border-b border-[#E6E6E1] bg-[#F7F7F5] px-5 py-4 sm:px-6">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1 rounded bg-[#1A4735] px-2 py-0.5 font-mono text-[10.5px] font-semibold text-[#FFFDF9]">
+                  <span className="inline-flex items-center gap-1 rounded bg-[#17483A] px-2 py-0.5 font-mono text-[10.5px] font-semibold text-[#FFFFFF]">
                     <PencilLine className="h-3 w-3" />
                     Unlocked, edits saved in this browser
                   </span>
-                  <h3 className="font-editorial text-xl font-bold text-[#191815]">
+                  <h3 className="font-editorial text-xl font-semibold text-[#16181A]">
                     {unlockedCatalog.products.length} Products ·{" "}
                     {unlockedCatalog.products.reduce(
                       (acc, p) => acc + p.variants.length,
@@ -1573,11 +1325,11 @@ export default function CatalogConverter({
                     )}{" "}
                     Variant Rows
                   </h3>
-                  <span className="font-mono text-[11px] text-[#6B665C]">
+                  <span className="font-mono text-[11px] text-[#5F6468]">
                     ({unlockedFileName})
                   </span>
                 </div>
-                <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#5A554C]">
+                <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#55595E]">
                   <span>
                     Edits auto-save locally—even if you refresh or close this
                     tab, your unlocked catalog stays ready to re-download.
@@ -1590,7 +1342,7 @@ export default function CatalogConverter({
                         setCopiedRecoveryCode(true);
                         setTimeout(() => setCopiedRecoveryCode(false), 2000);
                       }}
-                      className="inline-flex items-center gap-1 rounded border border-[#D8D1C4] bg-white px-2 py-0.5 font-mono text-[10.5px] text-[#1A4735] hover:border-[#1A4735]"
+                      className="inline-flex items-center gap-1 rounded border border-[#DADBD5] bg-white px-2 py-0.5 font-mono text-[10.5px] text-[#17483A] hover:border-[#17483A]"
                       title="Save this 24h recovery code if switching computers"
                     >
                       <Copy className="h-2.5 w-2.5" />
@@ -1602,7 +1354,7 @@ export default function CatalogConverter({
                   <button
                     type="button"
                     onClick={clearSavedSessionPermanently}
-                    className="font-mono text-[10.5px] text-[#8B8579] underline hover:text-[#7E2B27]"
+                    className="font-mono text-[10.5px] text-[#7D8286] underline hover:text-[#7E2B27]"
                   >
                     Clear saved session
                   </button>
@@ -1619,7 +1371,7 @@ export default function CatalogConverter({
                       unlockedFileName
                     )
                   }
-                  className="inline-flex items-center gap-1.5 rounded-md bg-[#1A4735] px-4 py-2.5 text-xs font-semibold text-[#FFFDF9] shadow-2xs transition hover:bg-[#143729]"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-[#17483A] px-4 py-2.5 text-xs font-semibold text-[#FFFFFF] shadow-2xs transition hover:bg-[#113A2E]"
                 >
                   <Download className="h-3.5 w-3.5" />
                   Download Shopify CSV
@@ -1633,7 +1385,7 @@ export default function CatalogConverter({
                       unlockedFileName
                     )
                   }
-                  className="inline-flex items-center gap-1.5 rounded-md border border-[#1A4735] bg-white px-3.5 py-2.5 text-xs font-semibold text-[#1A4735] transition hover:bg-[#EEF5F1]"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[#17483A] bg-white px-3.5 py-2.5 text-xs font-semibold text-[#17483A] transition hover:bg-[#EEF5F1]"
                 >
                   <Download className="h-3.5 w-3.5" />
                   WooCommerce CSV
@@ -1649,7 +1401,7 @@ export default function CatalogConverter({
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-[#E2DBD0] bg-[#EFECE3]/80 font-mono text-[10.5px] uppercase tracking-wider text-[#5A554C]">
+                <tr className="border-b border-[#E6E6E1] bg-[#F0F0EC]/80 font-mono text-[10.5px] uppercase tracking-wider text-[#55595E]">
                   <th className="min-w-[230px] px-4 py-3 font-medium">
                     Product Title / Vendor / Type
                   </th>
@@ -1670,7 +1422,7 @@ export default function CatalogConverter({
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#ECE7DC]">
+              <tbody className="divide-y divide-[#EEEEEA]">
                 {unlockedCatalog.products.map((product, pIdx) =>
                   product.variants.map((variant, vIdx) => {
                     const isFirst = vIdx === 0;
@@ -1686,8 +1438,8 @@ export default function CatalogConverter({
                         key={`${product.handle}-${pIdx}-${vIdx}`}
                         className={
                           isFirst
-                            ? "border-t border-[#DCD5C7] bg-[#FFFDF9]"
-                            : "bg-[#FCFBF7]"
+                            ? "border-t border-[#E0E0DA] bg-[#FFFFFF]"
+                            : "bg-[#FCFCFB]"
                         }
                       >
                         {/* Title / Vendor / Type */}
@@ -1705,7 +1457,7 @@ export default function CatalogConverter({
                                   )
                                 }
                                 aria-label="Product title"
-                                className="w-full rounded border border-transparent bg-transparent px-1.5 py-1 text-xs font-semibold text-[#191815] transition hover:border-[#D8D1C4] focus:border-[#1A4735] focus:bg-white focus:outline-none"
+                                className="w-full rounded border border-transparent bg-transparent px-1.5 py-1 text-xs font-semibold text-[#16181A] transition hover:border-[#DADBD5] focus:border-[#17483A] focus:bg-white focus:outline-none"
                               />
                               <div className="flex gap-1.5">
                                 <input
@@ -1722,7 +1474,7 @@ export default function CatalogConverter({
                                       e.target.value || null
                                     )
                                   }
-                                  className="w-1/2 rounded border border-[#E7E1D4] bg-[#FAF8F2] px-1.5 py-0.5 text-[11px] text-[#5A554C] focus:border-[#1A4735] focus:bg-white focus:outline-none disabled:opacity-60"
+                                  className="w-1/2 rounded border border-[#E8E8E3] bg-[#F9F9F7] px-1.5 py-0.5 text-[11px] text-[#55595E] focus:border-[#17483A] focus:bg-white focus:outline-none disabled:opacity-60"
                                 />
                                 <input
                                   type="text"
@@ -1735,12 +1487,12 @@ export default function CatalogConverter({
                                       e.target.value || null
                                     )
                                   }
-                                  className="w-1/2 rounded border border-[#E7E1D4] bg-[#FAF8F2] px-1.5 py-0.5 text-[11px] text-[#1A4735] focus:border-[#1A4735] focus:bg-white focus:outline-none"
+                                  className="w-1/2 rounded border border-[#E8E8E3] bg-[#F9F9F7] px-1.5 py-0.5 text-[11px] text-[#17483A] focus:border-[#17483A] focus:bg-white focus:outline-none"
                                 />
                               </div>
                             </div>
                           ) : (
-                            <div className="border-l-2 border-[#DCD5C7] py-1 pl-3 font-mono text-[11px] text-[#8B8579]">
+                            <div className="border-l-2 border-[#E0E0DA] py-1 pl-3 font-mono text-[11px] text-[#7D8286]">
                               /{product.handle}
                             </div>
                           )}
@@ -1761,7 +1513,7 @@ export default function CatalogConverter({
                                   e.target.value || null
                                 )
                               }
-                              className="w-full rounded border border-[#E7E1D4] bg-white px-2 py-1 text-xs text-[#191815] focus:border-[#1A4735] focus:outline-none"
+                              className="w-full rounded border border-[#E8E8E3] bg-white px-2 py-1 text-xs text-[#16181A] focus:border-[#17483A] focus:outline-none"
                             />
                             {(variant.option2Name || variant.option2Value) && (
                               <input
@@ -1776,7 +1528,7 @@ export default function CatalogConverter({
                                     e.target.value || null
                                   )
                                 }
-                                className="w-full rounded border border-[#E7E1D4] bg-white px-2 py-1 text-xs text-[#191815] focus:border-[#1A4735] focus:outline-none"
+                                className="w-full rounded border border-[#E8E8E3] bg-white px-2 py-1 text-xs text-[#16181A] focus:border-[#17483A] focus:outline-none"
                               />
                             )}
                           </div>
@@ -1797,7 +1549,7 @@ export default function CatalogConverter({
                                   e.target.value || null
                                 )
                               }
-                              className="w-full rounded border border-[#E7E1D4] bg-white px-2 py-1 text-xs text-[#191815] focus:border-[#1A4735] focus:outline-none"
+                              className="w-full rounded border border-[#E8E8E3] bg-white px-2 py-1 text-xs text-[#16181A] focus:border-[#17483A] focus:outline-none"
                             />
                             <input
                               type="text"
@@ -1811,7 +1563,7 @@ export default function CatalogConverter({
                                   e.target.value || null
                                 )
                               }
-                              className="w-full rounded border border-[#E7E1D4] bg-[#FAF8F2] px-2 py-0.5 text-[10.5px] text-[#6B665C] focus:border-[#1A4735] focus:bg-white focus:outline-none"
+                              className="w-full rounded border border-[#E8E8E3] bg-[#F9F9F7] px-2 py-0.5 text-[10.5px] text-[#5F6468] focus:border-[#17483A] focus:bg-white focus:outline-none"
                             />
                           </div>
                         </td>
@@ -1832,7 +1584,7 @@ export default function CatalogConverter({
                                 raw === "" ? null : Number(raw)
                               );
                             }}
-                            className="w-24 rounded border border-[#E7E1D4] bg-white px-2 py-1 text-right text-xs text-[#4A463E] focus:border-[#1A4735] focus:outline-none"
+                            className="w-24 rounded border border-[#E8E8E3] bg-white px-2 py-1 text-right text-xs text-[#474C50] focus:border-[#17483A] focus:outline-none"
                           />
                         </td>
 
@@ -1875,15 +1627,15 @@ export default function CatalogConverter({
                                     raw === "" ? null : Number(raw)
                                   );
                                 }}
-                                className={`w-24 rounded border px-2 py-1 text-right text-xs font-semibold focus:border-[#1A4735] focus:outline-none ${
+                                className={`w-24 rounded border px-2 py-1 text-right text-xs font-semibold focus:border-[#17483A] focus:outline-none ${
                                   pricing.isCustomOverride
                                     ? "border-[#7E2B27]/50 bg-[#FDF8F6] text-[#7E2B27]"
-                                    : "border-[#E7E1D4] bg-white text-[#191815]"
+                                    : "border-[#E8E8E3] bg-white text-[#16181A]"
                                 }`}
                               />
                             </div>
                             {pricing.compareAtPrice !== null && (
-                              <span className="text-[10px] text-[#7D776C] line-through">
+                              <span className="text-[10px] text-[#6A6F73] line-through">
                                 {formatPrice(
                                   pricing.compareAtPrice,
                                   activeCurrency
@@ -1899,7 +1651,7 @@ export default function CatalogConverter({
                             type="button"
                             onClick={() => deleteVariantRow(pIdx, vIdx)}
                             title="Remove row"
-                            className="rounded p-1 text-[#9C9486] transition hover:bg-[#FDF3F0] hover:text-[#B8532A]"
+                            className="rounded p-1 text-[#8C9094] transition hover:bg-[#FDF3F0] hover:text-[#B8532A]"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -1919,18 +1671,18 @@ export default function CatalogConverter({
         !unlockedCatalog &&
         !isLoadingPreview &&
         !isDownloadingFull && (
-          <section className="overflow-hidden rounded-xl border border-[#D8D1C4] bg-[#FFFDF9] shadow-[0_14px_34px_-22px_rgba(25,24,21,0.22)]">
+          <section className="overflow-hidden rounded-xl border border-[#DADBD5] bg-[#FFFFFF] shadow-[0_14px_34px_-22px_rgba(25,24,21,0.22)]">
             {/* Table Top Bar */}
-            <div className="flex flex-col gap-3 border-b border-[#E2DBD0] bg-[#FAF7F0] px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <div className="flex flex-col gap-3 border-b border-[#E6E6E1] bg-[#F7F7F5] px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="font-editorial text-xl font-bold text-[#1A4735]">
+                  <h3 className="font-editorial text-xl font-semibold text-[#17483A]">
                     Free preview: {previewData.stats.productCount} of{" "}
                     {previewData.stats.totalDetected ??
                       previewData.stats.productCount}
                     {previewData.stats.hasMoreBeyondSample ? "+" : ""} products
                   </h3>
-                  <span className="rounded border border-[#D8D1C4] bg-white px-2 py-0.5 text-[12px] font-medium text-[#4A463E]">
+                  <span className="rounded border border-[#DADBD5] bg-white px-2 py-0.5 text-[12px] font-medium text-[#474C50]">
                     {isSampleFile ? "Sample, " : ""}
                     {previewData.stats.variantCount} rows shown
                   </span>
@@ -1941,7 +1693,7 @@ export default function CatalogConverter({
                     get a full CSV.
                   </p>
                 )}
-                <p className="mt-0.5 font-mono text-[11px] text-[#6B665C]">
+                <p className="mt-0.5 font-mono text-[11px] text-[#5F6468]">
                   CURRENCY: {activeCurrency} · MARKUP:{" "}
                   {markupMultiplier.toFixed(2).replace(/\.00$/, ".0")}x ·
                   ROUNDING: {roundingLabel} · FORMAT:{" "}
@@ -1953,7 +1705,7 @@ export default function CatalogConverter({
                 <button
                   type="button"
                   onClick={() => setShowMarkupControls((prev) => !prev)}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-[#D7D0C1] bg-white px-3 py-2 text-xs font-medium text-[#3F3C36] transition hover:border-[#1A4735]"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[#E2E2DD] bg-white px-3 py-2 text-xs font-medium text-[#3D4246] transition hover:border-[#17483A]"
                 >
                   <SlidersHorizontal className="h-3.5 w-3.5" />
                   Pricing &amp; Tag Rules
@@ -1963,7 +1715,7 @@ export default function CatalogConverter({
                   type="button"
                   onClick={() => void handleDownloadCtaClick()}
                   disabled={isDownloadingFull || isOpeningCheckout}
-                  className="inline-flex items-center justify-center gap-2 rounded-md bg-[#1A4735] px-4 py-2 text-xs font-semibold text-[#FFFDF9] transition hover:bg-[#143729] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex items-center justify-center gap-2 rounded-md bg-[#17483A] px-4 py-2 text-xs font-semibold text-[#FFFFFF] transition hover:bg-[#113A2E] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {isOpeningCheckout ? (
                     <>
@@ -1983,14 +1735,14 @@ export default function CatalogConverter({
             </div>
 
             {showMarkupControls && (
-              <div className="border-b border-[#E2DBD0] bg-[#FAF7F0]/50 px-5 py-3.5 sm:px-6">
+              <div className="border-b border-[#E6E6E1] bg-[#F7F7F5]/50 px-5 py-3.5 sm:px-6">
                 {renderMerchandisingControls()}
               </div>
             )}
 
             {/* Data Table */}
             {previewData.products.length === 0 ? (
-              <div className="p-10 text-center text-sm text-[#6B665C]">
+              <div className="p-10 text-center text-sm text-[#5F6468]">
                 No products were found in this PDF. Please make sure the
                 document contains product names and pricing details.
               </div>
@@ -2001,7 +1753,7 @@ export default function CatalogConverter({
               >
                 <table className="w-full border-collapse text-left text-sm">
                   <thead>
-                    <tr className="border-b border-[#E2DBD0] bg-[#EFECE3]/70 font-mono text-[11px] uppercase tracking-wider text-[#5A554C]">
+                    <tr className="border-b border-[#E6E6E1] bg-[#F0F0EC]/70 font-mono text-[11px] uppercase tracking-wider text-[#55595E]">
                       <th className="px-6 py-3 font-medium">
                         Product / Handle
                       </th>
@@ -2016,7 +1768,7 @@ export default function CatalogConverter({
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#ECE7DC]">
+                  <tbody className="divide-y divide-[#EEEEEA]">
                     {previewData.products.map((product, pIdx) =>
                       product.variants.map((variant, vIdx) => {
                         const isFirst = vIdx === 0;
@@ -2036,35 +1788,35 @@ export default function CatalogConverter({
                         return (
                           <tr
                             key={`${product.handle}-${pIdx}-${vIdx}`}
-                            className={`transition hover:bg-[#FAF7F0]/80 ${
+                            className={`transition hover:bg-[#F7F7F5]/80 ${
                               isFirst
-                                ? "border-t border-[#DCD5C7] bg-[#FFFDF9]"
-                                : "bg-[#FCFBF7]"
+                                ? "border-t border-[#E0E0DA] bg-[#FFFFFF]"
+                                : "bg-[#FCFCFB]"
                             }`}
                           >
                             <td className="max-w-xs px-6 py-3.5 align-top">
                               {isFirst ? (
                                 <div>
-                                  <p className="font-semibold text-[#191815]">
+                                  <p className="font-semibold text-[#16181A]">
                                     {product.title}
                                   </p>
-                                  <p className="mt-0.5 font-mono text-[11px] text-[#7D776C]">
+                                  <p className="mt-0.5 font-mono text-[11px] text-[#6A6F73]">
                                     /{product.handle}
                                   </p>
                                   {(displayVendor || product.productType) && (
                                     <div className="mt-1.5 flex flex-wrap gap-1.5 text-[11px]">
                                       {displayVendor && (
-                                        <span className="text-[#6B665C]">
+                                        <span className="text-[#5F6468]">
                                           {displayVendor}
                                         </span>
                                       )}
                                       {displayVendor && product.productType && (
-                                        <span className="text-[#C7BFAF]">
+                                        <span className="text-[#C9CBC5]">
                                           ·
                                         </span>
                                       )}
                                       {product.productType && (
-                                        <span className="font-medium text-[#1A4735]">
+                                        <span className="font-medium text-[#17483A]">
                                           {product.productType}
                                         </span>
                                       )}
@@ -2072,7 +1824,7 @@ export default function CatalogConverter({
                                   )}
                                 </div>
                               ) : (
-                                <div className="border-l-2 border-[#DCD5C7] pl-3 font-mono text-[11px] text-[#8B8579]">
+                                <div className="border-l-2 border-[#E0E0DA] pl-3 font-mono text-[11px] text-[#7D8286]">
                                   /{product.handle}
                                 </div>
                               )}
@@ -2080,15 +1832,15 @@ export default function CatalogConverter({
 
                             <td className="px-4 py-3.5 align-top">
                               {isSingleDefault ? (
-                                <span className="inline-block rounded bg-[#F0ECE2] px-2 py-0.5 font-mono text-[11px] text-[#5C574E]">
+                                <span className="inline-block rounded bg-[#F0F0EC] px-2 py-0.5 font-mono text-[11px] text-[#575B60]">
                                   Default Title
                                 </span>
                               ) : (
                                 <div className="flex flex-wrap gap-1.5">
                                   {variant.option1Value && (
-                                    <span className="inline-flex items-center gap-1 rounded border border-[#E2DBD0] bg-white px-2 py-0.5 text-xs text-[#191815]">
+                                    <span className="inline-flex items-center gap-1 rounded border border-[#E6E6E1] bg-white px-2 py-0.5 text-xs text-[#16181A]">
                                       {variant.option1Name && (
-                                        <span className="text-[#8B8579]">
+                                        <span className="text-[#7D8286]">
                                           {variant.option1Name}:
                                         </span>
                                       )}
@@ -2096,9 +1848,9 @@ export default function CatalogConverter({
                                     </span>
                                   )}
                                   {variant.option2Value && (
-                                    <span className="inline-flex items-center gap-1 rounded border border-[#E2DBD0] bg-white px-2 py-0.5 text-xs text-[#191815]">
+                                    <span className="inline-flex items-center gap-1 rounded border border-[#E6E6E1] bg-white px-2 py-0.5 text-xs text-[#16181A]">
                                       {variant.option2Name && (
-                                        <span className="text-[#8B8579]">
+                                        <span className="text-[#7D8286]">
                                           {variant.option2Name}:
                                         </span>
                                       )}
@@ -2110,17 +1862,17 @@ export default function CatalogConverter({
                             </td>
 
                             <td className="px-4 py-3.5 align-top font-mono text-xs tabular-nums">
-                              <p className="font-medium text-[#191815]">
+                              <p className="font-medium text-[#16181A]">
                                 {variant.sku || "—"}
                               </p>
                               {variant.barcode && (
-                                <p className="mt-0.5 text-[11px] text-[#8B8579]">
+                                <p className="mt-0.5 text-[11px] text-[#7D8286]">
                                   {variant.barcode}
                                 </p>
                               )}
                             </td>
 
-                            <td className="px-4 py-3.5 text-right align-top font-mono text-xs text-[#6B665C] tabular-nums">
+                            <td className="px-4 py-3.5 text-right align-top font-mono text-xs text-[#5F6468] tabular-nums">
                               {formatPrice(
                                 variant.wholesalePrice,
                                 activeCurrency
@@ -2129,11 +1881,11 @@ export default function CatalogConverter({
 
                             <td className="px-4 py-3.5 text-right align-top tabular-nums">
                               <div className="inline-flex flex-col items-end">
-                                <span className="font-mono text-sm font-semibold text-[#191815]">
+                                <span className="font-mono text-sm font-semibold text-[#16181A]">
                                   {formatPrice(pricing.price, activeCurrency)}
                                 </span>
                                 {pricing.compareAtPrice !== null ? (
-                                  <span className="mt-0.5 font-mono text-[10px] text-[#7D776C] line-through">
+                                  <span className="mt-0.5 font-mono text-[10px] text-[#6A6F73] line-through">
                                     {formatPrice(
                                       pricing.compareAtPrice,
                                       activeCurrency
@@ -2149,11 +1901,11 @@ export default function CatalogConverter({
 
                             <td className="px-4 py-3.5 text-center align-top">
                               {isFirst ? (
-                                <span className="font-editorial text-xs italic text-[#6B665C]">
+                                <span className="font-editorial text-xs text-[#5F6468]">
                                   Draft
                                 </span>
                               ) : (
-                                <span className="text-xs text-[#D5CFC2]">
+                                <span className="text-xs text-[#DADBD5]">
                                   —
                                 </span>
                               )}
@@ -2168,21 +1920,21 @@ export default function CatalogConverter({
             )}
 
             {/* Blurred Continuation + Unlock Card */}
-            <div className="relative border-t border-[#E2DBD0] bg-[#F7F3EA]">
+            <div className="relative border-t border-[#E6E6E1] bg-[#FBFBFA]">
               <div
                 aria-hidden="true"
-                className="pointer-events-none select-none divide-y divide-[#E7E1D5] px-6 py-2 opacity-50 blur-[4px]"
+                className="pointer-events-none select-none divide-y divide-[#E8E8E3] px-6 py-2 opacity-50 blur-[4px]"
               >
                 {[1, 2, 3].map((row) => (
                   <div
                     key={row}
-                    className="grid grid-cols-6 items-center gap-4 py-4 text-sm text-[#4A463E]"
+                    className="grid grid-cols-6 items-center gap-4 py-4 text-sm text-[#474C50]"
                   >
                     <div className="col-span-2">
                       <p className="font-semibold">
                         Catalog Product Line Item #{row + 5}
                       </p>
-                      <p className="font-mono text-xs text-[#8B8579]">
+                      <p className="font-mono text-xs text-[#7D8286]">
                         /catalog-product-line-item-{row + 5}
                       </p>
                     </div>
@@ -2196,8 +1948,8 @@ export default function CatalogConverter({
                 ))}
               </div>
 
-              <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-t from-[#F7F3EA] via-[#F7F3EA]/90 to-transparent p-4">
-                <div className="w-full max-w-lg rounded-xl border border-[#D8D1C4] bg-[#FFFDF9] p-6 shadow-md">
+              <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-t from-[#FBFBFA] via-[#FBFBFA]/90 to-transparent p-4">
+                <div className="w-full max-w-lg rounded-xl border border-[#DADBD5] bg-[#FFFFFF] p-6 shadow-md">
                   <div>
                     <p className="text-[13px] font-medium text-[#7E2B27]">
                       {previewData.stats.lockedCount &&
@@ -2207,15 +1959,15 @@ export default function CatalogConverter({
                           } more products locked`
                         : "Full catalog export and inline editor"}
                     </p>
-                    <h4 className="font-editorial mt-0.5 text-xl font-bold text-[#191815]">
+                    <h4 className="font-editorial mt-0.5 text-xl font-semibold text-[#16181A]">
                       Unlock all products, edit inline &amp; export CSV
                     </h4>
-                    <p className="mt-1 text-xs leading-relaxed text-[#6B665C]">
+                    <p className="mt-1 text-xs leading-relaxed text-[#5F6468]">
                       One-time $5.99 payment unlocks the{" "}
-                      <strong className="font-semibold text-[#191815]">
+                      <strong className="font-semibold text-[#16181A]">
                         interactive spreadsheet editor
                       </strong>{" "}
-                      with unlimited Shopify &amp; WooCommerce CSV re-downloads.
+                      with unlimited Shopify &amp; WooCommerce CSV re-downloads in this browser.
                     </p>
                   </div>
 
@@ -2223,7 +1975,7 @@ export default function CatalogConverter({
                     type="button"
                     onClick={() => void handleDownloadCtaClick()}
                     disabled={isDownloadingFull || isOpeningCheckout}
-                    className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-md bg-[#1A4735] px-5 py-3 text-sm font-semibold text-[#FFFDF9] transition hover:bg-[#143729] disabled:cursor-not-allowed disabled:opacity-60"
+                    className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-md bg-[#17483A] px-5 py-3 text-sm font-semibold text-[#FFFFFF] transition hover:bg-[#113A2E] disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {isOpeningCheckout ? (
                       <>
@@ -2245,7 +1997,7 @@ export default function CatalogConverter({
                   {!isPaymentLive && (
                     <label
                       htmlFor="mvp-bypass-toggle"
-                      className="mt-3 flex cursor-pointer items-center justify-center gap-2 text-xs text-[#6B665C] hover:text-[#191815]"
+                      className="mt-3 flex cursor-pointer items-center justify-center gap-2 text-xs text-[#5F6468] hover:text-[#16181A]"
                     >
                       <input
                         id="mvp-bypass-toggle"
@@ -2254,7 +2006,7 @@ export default function CatalogConverter({
                         onChange={(e) =>
                           setBypassPaymentForTest(e.target.checked)
                         }
-                        className="h-3.5 w-3.5 rounded border-[#C7BFAF] accent-[#1A4735]"
+                        className="h-3.5 w-3.5 rounded border-[#C9CBC5] accent-[#17483A]"
                       />
                       <span>
                         MVP test mode: skip checkout modal and unlock editor
@@ -2264,12 +2016,12 @@ export default function CatalogConverter({
                   )}
 
                   {/* 24h Cross-Device Recovery Code Option */}
-                  <div className="mt-3 border-t border-[#ECE7DC] pt-2.5 text-center">
+                  <div className="mt-3 border-t border-[#EEEEEA] pt-2.5 text-center">
                     {!showRecoveryInput ? (
                       <button
                         type="button"
                         onClick={() => setShowRecoveryInput(true)}
-                        className="inline-flex items-center gap-1 font-mono text-[11px] text-[#6B665C] transition hover:text-[#1A4735]"
+                        className="inline-flex items-center gap-1 font-mono text-[11px] text-[#5F6468] transition hover:text-[#17483A]"
                       >
                         <KeyRound className="h-3 w-3" />
                         Already paid within 24h? Restore with recovery ID
@@ -2281,7 +2033,7 @@ export default function CatalogConverter({
                           placeholder="Paste 24h Recovery / Checkout ID"
                           value={recoveryCodeInput}
                           onChange={(e) => setRecoveryCodeInput(e.target.value)}
-                          className="flex-1 rounded border border-[#D8D1C4] bg-white px-2.5 py-1.5 font-mono text-xs text-[#191815] outline-none focus:border-[#1A4735]"
+                          className="flex-1 rounded border border-[#DADBD5] bg-white px-2.5 py-1.5 font-mono text-xs text-[#16181A] outline-none focus:border-[#17483A]"
                         />
                         <button
                           type="button"
@@ -2292,7 +2044,7 @@ export default function CatalogConverter({
                               "recovery"
                             )
                           }
-                          className="rounded bg-[#1A4735] px-3 py-1.5 text-xs font-semibold text-[#FFFDF9] hover:bg-[#143729] disabled:opacity-50"
+                          className="rounded bg-[#17483A] px-3 py-1.5 text-xs font-semibold text-[#FFFFFF] hover:bg-[#113A2E] disabled:opacity-50"
                         >
                           Restore
                         </button>
@@ -2308,20 +2060,20 @@ export default function CatalogConverter({
       {/* Mock Checkout Modal (only when Polar keys are unset locally) */}
       {isCheckoutModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#191815]/55 p-4 backdrop-blur-[2px]"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#16181A]/55 p-4 backdrop-blur-[2px]"
           role="dialog"
           aria-modal="true"
           aria-labelledby="checkout-modal-title"
         >
-          <div className="w-full max-w-md rounded-xl border border-[#D8D1C4] bg-[#FFFDF9] p-6 shadow-2xl">
-            <div className="flex items-start justify-between border-b border-[#E7E1D5] pb-4">
+          <div className="w-full max-w-md rounded-xl border border-[#DADBD5] bg-[#FFFFFF] p-6 shadow-2xl">
+            <div className="flex items-start justify-between border-b border-[#E8E8E3] pb-4">
               <div>
-                <p className="font-mono text-[11px] uppercase tracking-wider text-[#1A4735]">
+                <p className="font-mono text-[11px] uppercase tracking-wider text-[#17483A]">
                   Order Summary · Test Checkout
                 </p>
                 <h3
                   id="checkout-modal-title"
-                  className="font-editorial mt-0.5 text-lg font-semibold text-[#191815]"
+                  className="font-editorial mt-0.5 text-lg font-semibold text-[#16181A]"
                 >
                   Full Catalog Unlock &amp; Inline Editor
                 </h3>
@@ -2330,7 +2082,7 @@ export default function CatalogConverter({
                 type="button"
                 disabled={isDownloadingFull}
                 onClick={() => setIsCheckoutModalOpen(false)}
-                className="rounded p-1 text-[#6B665C] hover:bg-[#F0ECE2] hover:text-[#191815] disabled:opacity-50"
+                className="rounded p-1 text-[#5F6468] hover:bg-[#F0F0EC] hover:text-[#16181A] disabled:opacity-50"
                 aria-label="Close modal"
               >
                 <X className="h-4 w-4" />
@@ -2339,29 +2091,29 @@ export default function CatalogConverter({
 
             <dl className="mt-4 space-y-2.5 text-sm">
               <div className="flex items-center justify-between">
-                <dt className="text-[#6B665C]">File</dt>
-                <dd className="max-w-[210px] truncate font-mono text-xs font-medium text-[#191815]">
+                <dt className="text-[#5F6468]">File</dt>
+                <dd className="max-w-[210px] truncate font-mono text-xs font-medium text-[#16181A]">
                   {selectedFile?.name}
                 </dd>
               </div>
               <div className="flex items-center justify-between">
-                <dt className="text-[#6B665C]">Pricing rule</dt>
-                <dd className="font-mono text-xs font-medium text-[#191815]">
+                <dt className="text-[#5F6468]">Pricing rule</dt>
+                <dd className="font-mono text-xs font-medium text-[#16181A]">
                   {markupMultiplier.toFixed(2).replace(/\.00$/, ".0")}x ·{" "}
                   {roundingLabel}
                 </dd>
               </div>
               <div className="flex items-center justify-between">
-                <dt className="text-[#6B665C]">Includes</dt>
-                <dd className="font-mono text-xs text-[#191815]">
+                <dt className="text-[#5F6468]">Includes</dt>
+                <dd className="font-mono text-xs text-[#16181A]">
                   Inline Editor + Shopify &amp; Woo CSV
                 </dd>
               </div>
-              <div className="flex items-center justify-between border-t border-dashed border-[#DFD8CA] pt-3">
-                <dt className="font-semibold text-[#191815]">
+              <div className="flex items-center justify-between border-t border-dashed border-[#E3E3DD] pt-3">
+                <dt className="font-semibold text-[#16181A]">
                   Total (one-time, no subscription)
                 </dt>
-                <dd className="font-mono text-lg font-bold text-[#1A4735]">
+                <dd className="font-mono text-lg font-bold text-[#17483A]">
                   $5.99
                 </dd>
               </div>
@@ -2377,7 +2129,7 @@ export default function CatalogConverter({
                 type="button"
                 disabled={isDownloadingFull}
                 onClick={() => setIsCheckoutModalOpen(false)}
-                className="flex-1 rounded-md border border-[#D8D1C4] bg-white px-4 py-2.5 text-xs font-medium text-[#4A463E] hover:border-[#191815]/40 disabled:opacity-50"
+                className="flex-1 rounded-md border border-[#DADBD5] bg-white px-4 py-2.5 text-xs font-medium text-[#474C50] hover:border-[#16181A]/40 disabled:opacity-50"
               >
                 Cancel
               </button>
@@ -2385,7 +2137,7 @@ export default function CatalogConverter({
                 type="button"
                 disabled={isDownloadingFull}
                 onClick={() => void triggerFullCatalogUnlock(undefined, "test")}
-                className="inline-flex flex-[2] items-center justify-center gap-2 rounded-md bg-[#1A4735] px-4 py-2.5 text-xs font-semibold text-[#FFFDF9] transition hover:bg-[#143729] disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex flex-[2] items-center justify-center gap-2 rounded-md bg-[#17483A] px-4 py-2.5 text-xs font-semibold text-[#FFFFFF] transition hover:bg-[#113A2E] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {isDownloadingFull ? (
                   <>
