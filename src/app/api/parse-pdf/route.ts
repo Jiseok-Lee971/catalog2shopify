@@ -4,16 +4,17 @@ import { google } from "@ai-sdk/google";
 import {
   CatalogExtractionSchema,
   type CatalogExtraction,
-  type ProductData,
 } from "@/lib/schema";
 import { buildUserPrompt, SYSTEM_PROMPT, type ParseMode } from "@/lib/prompt";
 import { convertToShopifyCsv } from "@/lib/toShopifyCsv";
 import { sliceFirstPages, splitPdfIntoChunks } from "@/lib/splitPdf";
+import { mergeCatalogExtractions } from "@/lib/mergeCatalogs";
 import { isPolarConfigured, verifyPolarCheckout } from "@/lib/polar";
 
 export const maxDuration = 60;
 
-const MAX_FILE_SIZE_BYTES = 4 * 1024 * 1024; // 4MB MVP limit
+// Per-HTTP-request payload guard (large files up to 25MB are pre-chunked client-side into <3.6MB slices)
+const MAX_SINGLE_REQUEST_BYTES = Math.floor(4.3 * 1024 * 1024);
 const PAGES_PER_CHUNK = 10;
 const MAX_CONCURRENCY = 4;
 
@@ -27,7 +28,6 @@ function sanitizeDownloadFilename(originalName: string): string {
 }
 
 function isPdfMagicHeader(bytes: Uint8Array): boolean {
-  // PDF files begin with "%PDF-" (0x25 0x50 0x44 0x46 0x2D)
   if (bytes.length < 5) return false;
   return (
     bytes[0] === 0x25 &&
@@ -92,45 +92,6 @@ async function mapWithConcurrency<T, R>(
   return results;
 }
 
-/**
- * Merges ordered chunk extractions into a single CatalogExtraction.
- * If the same product handle spans across a chunk boundary, its variants
- * are merged onto the existing parent product.
- */
-function mergeCatalogExtractions(
-  extractions: CatalogExtraction[]
-): CatalogExtraction {
-  const currency =
-    extractions.find((e) => e.currency && e.currency.trim().length > 0)
-      ?.currency || "USD";
-
-  const mergedProducts: ProductData[] = [];
-  const productByHandle = new Map<string, ProductData>();
-
-  for (const extraction of extractions) {
-    for (const product of extraction.products) {
-      const normalizedHandle = product.handle.trim().toLowerCase();
-      const existing = productByHandle.get(normalizedHandle);
-
-      if (existing) {
-        existing.variants = [...existing.variants, ...product.variants];
-      } else {
-        const cloned: ProductData = {
-          ...product,
-          variants: [...product.variants],
-        };
-        productByHandle.set(normalizedHandle, cloned);
-        mergedProducts.push(cloned);
-      }
-    }
-  }
-
-  return {
-    currency,
-    products: mergedProducts,
-  };
-}
-
 export async function POST(request: Request) {
   try {
     if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
@@ -147,6 +108,8 @@ export async function POST(request: Request) {
     const fileEntry = formData.get("file");
     const modeEntry = formData.get("mode");
     const markupEntry = formData.get("markupMultiplier");
+    const responseFormatEntry = formData.get("responseFormat");
+    const wasClientSlicedEntry = formData.get("wasClientSliced");
 
     if (!(fileEntry instanceof File)) {
       return NextResponse.json(
@@ -166,29 +129,37 @@ export async function POST(request: Request) {
 
     if (fileEntry.size === 0) {
       return NextResponse.json(
-        { error: "The uploaded file is empty. Please upload a valid PDF catalog." },
+        {
+          error:
+            "The uploaded file is empty. Please upload a valid PDF catalog.",
+        },
         { status: 400 }
       );
     }
 
-    if (fileEntry.size > MAX_FILE_SIZE_BYTES) {
+    if (fileEntry.size > MAX_SINGLE_REQUEST_BYTES) {
       return NextResponse.json(
         {
           error:
-            "Files must be 4MB or smaller. Please compress or split your PDF and try again.",
+            "Chunk payload exceeded server limit. Please compress your PDF and try again.",
         },
         { status: 413 }
       );
     }
 
     const mode: ParseMode = modeEntry === "full" ? "full" : "preview";
+    const responseFormat = responseFormatEntry === "json" ? "json" : "csv";
 
     const parsedMarkup =
       typeof markupEntry === "string" && markupEntry.trim() !== ""
         ? Number(markupEntry)
         : 2.0;
 
-    if (!Number.isFinite(parsedMarkup) || parsedMarkup <= 0 || parsedMarkup > 100) {
+    if (
+      !Number.isFinite(parsedMarkup) ||
+      parsedMarkup <= 0 ||
+      parsedMarkup > 100
+    ) {
       return NextResponse.json(
         { error: "Markup multiplier must be a number between 0.1 and 100." },
         { status: 400 }
@@ -199,7 +170,10 @@ export async function POST(request: Request) {
 
     if (!isPdfMagicHeader(pdfBytes)) {
       return NextResponse.json(
-        { error: "Invalid PDF file format. Please check your file and try again." },
+        {
+          error:
+            "Invalid PDF file format. Please check your file and try again.",
+        },
         { status: 400 }
       );
     }
@@ -221,7 +195,6 @@ export async function POST(request: Request) {
           ? totalDetected
           : Math.max(1, Math.min(5, Math.round(totalDetected * 0.3)));
 
-      // Only send the unlocked 30% subset over the network; keep locked items off the wire
       const previewProducts = extracted.products.slice(0, previewLimit);
       const variantCount = previewProducts.reduce(
         (acc, p) => acc + p.variants.length,
@@ -229,7 +202,9 @@ export async function POST(request: Request) {
       );
       const lockedCount = Math.max(0, totalDetected - previewProducts.length);
       const hasMoreBeyondSample =
-        previewSlice.wasTruncated || totalDetected >= 15;
+        wasClientSlicedEntry === "true" ||
+        previewSlice.wasTruncated ||
+        totalDetected >= 15;
 
       return NextResponse.json({
         currency: extracted.currency || "USD",
@@ -268,7 +243,6 @@ export async function POST(request: Request) {
       }
     }
 
-    // Full mode: split into 10-page chunks and extract in parallel
     const { chunks } = await splitPdfIntoChunks(pdfBytes, PAGES_PER_CHUNK);
 
     const chunkResults = await mapWithConcurrency(
@@ -286,16 +260,28 @@ export async function POST(request: Request) {
     );
 
     const merged = mergeCatalogExtractions(chunkResults);
+    const variantCount = merged.products.reduce(
+      (acc, p) => acc + p.variants.length,
+      0
+    );
+
+    if (responseFormat === "json") {
+      return NextResponse.json({
+        currency: merged.currency || "USD",
+        products: merged.products,
+        stats: {
+          productCount: merged.products.length,
+          variantCount,
+          chunkCount: chunks.length,
+        },
+      });
+    }
 
     const csv = convertToShopifyCsv(merged, {
       markupMultiplier: parsedMarkup,
       status: "draft",
     });
 
-    const variantCount = merged.products.reduce(
-      (acc, p) => acc + p.variants.length,
-      0
-    );
     const downloadName = `${sanitizeDownloadFilename(fileEntry.name)}-shopify.csv`;
 
     return new Response(csv, {

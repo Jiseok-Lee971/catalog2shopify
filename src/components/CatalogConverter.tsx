@@ -9,17 +9,39 @@ import {
   Download,
   FileText,
   Loader2,
+  PencilLine,
   RefreshCw,
+  RotateCcw,
   SlidersHorizontal,
+  Trash2,
   X,
 } from "lucide-react";
-import type { ProductData, VariantData } from "@/lib/schema";
+import type { CatalogExtraction, ProductData } from "@/lib/schema";
+import {
+  computeVariantPricing,
+  convertToShopifyCsv,
+  convertToWooCommerceCsv,
+  type CompareAtMode,
+  type EditableCatalogExtraction,
+  type EditableProductData,
+  type EditableVariantData,
+  type ExportPlatform,
+  type PriceRoundingMode,
+} from "@/lib/toShopifyCsv";
+import {
+  MAX_CLIENT_PDF_BYTES,
+  prepareFullUploadChunks,
+  preparePreviewUpload,
+} from "@/lib/clientPdfChunker";
+import { mergeCatalogExtractions } from "@/lib/mergeCatalogs";
 
-const MAX_FILE_SIZE_BYTES = 4 * 1024 * 1024; // 4MB
 const MARKUP_PRESETS = [1.5, 2.0, 2.5, 3.0];
 
-interface CatalogConverterProps {
+export interface CatalogConverterProps {
   isPaymentLive?: boolean;
+  defaultPlatform?: ExportPlatform;
+  heroTitle?: string;
+  heroSubtitle?: string;
 }
 
 interface PreviewResponse {
@@ -38,8 +60,9 @@ interface PreviewResponse {
 
 interface DownloadSummary {
   fileName: string;
-  productCount: string | null;
-  variantCount: string | null;
+  productCount: number;
+  variantCount: number;
+  platform: ExportPlatform;
 }
 
 function formatFileSize(bytes: number): string {
@@ -69,20 +92,25 @@ function formatPrice(
   }
 }
 
-function getComputedRetail(
-  variant: VariantData,
-  markup: number
-): { price: number | null; isMsrp: boolean } {
-  if (typeof variant.msrpPrice === "number" && Number.isFinite(variant.msrpPrice)) {
-    return { price: variant.msrpPrice, isMsrp: true };
-  }
-  if (
-    typeof variant.wholesalePrice === "number" &&
-    Number.isFinite(variant.wholesalePrice)
-  ) {
-    return { price: variant.wholesalePrice * markup, isMsrp: false };
-  }
-  return { price: null, isMsrp: false };
+function sanitizeBaseFilename(originalName: string): string {
+  const base = originalName.replace(/\.pdf$/i, "");
+  const safe = base
+    .toLowerCase()
+    .replace(/[^a-z0-9-_]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return safe || "wholesale-catalog";
+}
+
+function triggerBrowserCsvDownload(csvContent: string, fileName: string) {
+  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+  const url = window.URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.URL.revokeObjectURL(url);
 }
 
 function MerinoBeanieIllustration() {
@@ -95,43 +123,112 @@ function MerinoBeanieIllustration() {
       aria-hidden="true"
     >
       <defs>
-        <linearGradient id="beanieCrown" x1="25" y1="18" x2="155" y2="115" gradientUnits="userSpaceOnUse">
+        <linearGradient
+          id="beanieCrown"
+          x1="25"
+          y1="18"
+          x2="155"
+          y2="115"
+          gradientUnits="userSpaceOnUse"
+        >
           <stop offset="0%" stopColor="#3B593F" />
           <stop offset="48%" stopColor="#2A4430" />
           <stop offset="100%" stopColor="#1B3021" />
         </linearGradient>
-        <linearGradient id="beanieCuff" x1="20" y1="92" x2="160" y2="145" gradientUnits="userSpaceOnUse">
+        <linearGradient
+          id="beanieCuff"
+          x1="20"
+          y1="92"
+          x2="160"
+          y2="145"
+          gradientUnits="userSpaceOnUse"
+        >
           <stop offset="0%" stopColor="#35523A" />
           <stop offset="55%" stopColor="#263F2C" />
           <stop offset="100%" stopColor="#182B1E" />
         </linearGradient>
       </defs>
 
-      {/* Soft paper contact shadow */}
-      <ellipse cx="90" cy="143" rx="68" ry="8" fill="#191815" fillOpacity="0.14" />
-
-      {/* Main Crown */}
+      <ellipse
+        cx="90"
+        cy="143"
+        rx="68"
+        ry="8"
+        fill="#191815"
+        fillOpacity="0.14"
+      />
       <path
         d="M27 104C27 52 52 18 90 18C128 18 153 52 153 104H27Z"
         fill="url(#beanieCrown)"
       />
+      <path
+        d="M90 18V100"
+        stroke="#16261A"
+        strokeWidth="2.4"
+        strokeOpacity="0.55"
+      />
+      <path
+        d="M77 20C74 48 72 74 71 100"
+        stroke="#16261A"
+        strokeWidth="2.2"
+        strokeOpacity="0.5"
+      />
+      <path
+        d="M103 20C106 48 108 74 109 100"
+        stroke="#16261A"
+        strokeWidth="2.2"
+        strokeOpacity="0.5"
+      />
+      <path
+        d="M64 25C58 51 55 76 54 100"
+        stroke="#16261A"
+        strokeWidth="2.1"
+        strokeOpacity="0.48"
+      />
+      <path
+        d="M116 25C122 51 125 76 126 100"
+        stroke="#16261A"
+        strokeWidth="2.1"
+        strokeOpacity="0.48"
+      />
+      <path
+        d="M51 35C44 58 40 79 39 100"
+        stroke="#16261A"
+        strokeWidth="2"
+        strokeOpacity="0.45"
+      />
+      <path
+        d="M129 35C136 58 140 79 141 100"
+        stroke="#16261A"
+        strokeWidth="2"
+        strokeOpacity="0.45"
+      />
 
-      {/* Crown Ribbing Lines */}
-      <path d="M90 18V100" stroke="#16261A" strokeWidth="2.4" strokeOpacity="0.55" />
-      <path d="M77 20C74 48 72 74 71 100" stroke="#16261A" strokeWidth="2.2" strokeOpacity="0.5" />
-      <path d="M103 20C106 48 108 74 109 100" stroke="#16261A" strokeWidth="2.2" strokeOpacity="0.5" />
-      <path d="M64 25C58 51 55 76 54 100" stroke="#16261A" strokeWidth="2.1" strokeOpacity="0.48" />
-      <path d="M116 25C122 51 125 76 126 100" stroke="#16261A" strokeWidth="2.1" strokeOpacity="0.48" />
-      <path d="M51 35C44 58 40 79 39 100" stroke="#16261A" strokeWidth="2" strokeOpacity="0.45" />
-      <path d="M129 35C136 58 140 79 141 100" stroke="#16261A" strokeWidth="2" strokeOpacity="0.45" />
+      <path
+        d="M83 22C81 48 80 73 79 98"
+        stroke="#5E8062"
+        strokeWidth="1.2"
+        strokeOpacity="0.32"
+      />
+      <path
+        d="M96 22C98 48 99 73 100 98"
+        stroke="#5E8062"
+        strokeWidth="1.2"
+        strokeOpacity="0.32"
+      />
+      <path
+        d="M70 26C65 51 62 75 61 98"
+        stroke="#5E8062"
+        strokeWidth="1.1"
+        strokeOpacity="0.28"
+      />
+      <path
+        d="M110 26C115 51 118 75 119 98"
+        stroke="#5E8062"
+        strokeWidth="1.1"
+        strokeOpacity="0.28"
+      />
 
-      {/* Subtle Knit Highlights */}
-      <path d="M83 22C81 48 80 73 79 98" stroke="#5E8062" strokeWidth="1.2" strokeOpacity="0.32" />
-      <path d="M96 22C98 48 99 73 100 98" stroke="#5E8062" strokeWidth="1.2" strokeOpacity="0.32" />
-      <path d="M70 26C65 51 62 75 61 98" stroke="#5E8062" strokeWidth="1.1" strokeOpacity="0.28" />
-      <path d="M110 26C115 51 118 75 119 98" stroke="#5E8062" strokeWidth="1.1" strokeOpacity="0.28" />
-
-      {/* Folded Cuff */}
       <rect
         x="17"
         y="94"
@@ -140,7 +237,6 @@ function MerinoBeanieIllustration() {
         rx="12"
         fill="url(#beanieCuff)"
       />
-      {/* Top cuff edge highlight */}
       <path
         d="M28 96H152"
         stroke="#628466"
@@ -149,7 +245,6 @@ function MerinoBeanieIllustration() {
         strokeLinecap="round"
       />
 
-      {/* Cuff Vertical Ribbing */}
       {[31, 44, 57, 70, 83, 96, 109, 122, 135, 148].map((x) => (
         <g key={x}>
           <line
@@ -179,25 +274,18 @@ function MerinoBeanieIllustration() {
 function ExamplePaperCollage() {
   return (
     <div className="relative mx-auto w-full max-w-[490px] pt-2 pb-10 sm:pb-16">
-      {/* Back Card: Tilted Aged Supplier PDF Sheet */}
       <div className="relative -rotate-[3deg] rounded-[3px] border border-[#DDD3C0] bg-gradient-to-br from-[#F4ECDC] via-[#EEE5D3] to-[#E6DBC6] p-5 shadow-[0_14px_30px_-14px_rgba(25,24,21,0.28)] sm:p-6">
-        {/* Folded Top-Right Dog-Ear Corner */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute top-0 right-0 h-7 w-7 bg-gradient-to-bl from-[#F7F3EA] via-[#F7F3EA] to-transparent"
-          style={{
-            clipPath: "polygon(0 0, 100% 0, 100% 100%)",
-          }}
+          style={{ clipPath: "polygon(0 0, 100% 0, 100% 100%)" }}
         />
         <div
           aria-hidden="true"
           className="pointer-events-none absolute top-0 right-0 h-7 w-7 bg-gradient-to-tr from-[#D5C9B2] to-[#F2E9D8] shadow-[-2px_2px_4px_rgba(25,24,21,0.12)]"
-          style={{
-            clipPath: "polygon(0 0, 0 100%, 100% 100%)",
-          }}
+          style={{ clipPath: "polygon(0 0, 0 100%, 100% 100%)" }}
         />
 
-        {/* Subtle Printer Crop Marks */}
         <span
           aria-hidden="true"
           className="pointer-events-none absolute top-2.5 left-3 font-mono text-[11px] text-[#9C9280]/70"
@@ -212,13 +300,12 @@ function ExamplePaperCollage() {
         </span>
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute right-9 top-2.5 font-mono text-[11px] text-[#9C9280]/70"
+          className="pointer-events-none absolute top-2.5 right-9 font-mono text-[11px] text-[#9C9280]/70"
         >
           +
         </span>
 
-        {/* Supplier PDF Header */}
-        <div className="pl-2 pr-5">
+        <div className="pr-5 pl-2">
           <p className="font-editorial text-[13px] italic text-[#3F3A32]">
             Example supplier PDF
           </p>
@@ -229,12 +316,10 @@ function ExamplePaperCollage() {
           </h3>
 
           <div className="mt-3 grid grid-cols-12 items-center gap-3 pb-10 sm:pb-12">
-            {/* Beanie Illustration */}
             <div className="col-span-5">
               <MerinoBeanieIllustration />
             </div>
 
-            {/* Scattered Supplier Spec Lines */}
             <div className="col-span-7 space-y-2 text-[13px] text-[#26231F]">
               <div className="flex items-baseline justify-between border-b border-[#C6BBA6] pb-1">
                 <span className="font-editorial text-[14px]">Forest</span>
@@ -271,7 +356,6 @@ function ExamplePaperCollage() {
         </div>
       </div>
 
-      {/* Front Card: Crisp White Overlapping CSV Preview */}
       <div className="relative z-10 -mt-14 ml-auto w-[92%] rounded-[4px] border border-[#DDD6C7] bg-[#FFFDF9] p-4 shadow-[0_16px_36px_-14px_rgba(25,24,21,0.22)] sm:-mt-16 sm:w-[88%] sm:p-5">
         <p className="font-editorial text-[19px] font-bold text-[#1A4735]">
           Example CSV preview
@@ -331,40 +415,111 @@ function ExamplePaperCollage() {
 
 export default function CatalogConverter({
   isPaymentLive = false,
+  defaultPlatform = "shopify",
+  heroTitle = "Turn wholesale PDFs into Shopify-ready CSVs.",
+  heroSubtitle = "Group variants, keep SKUs intact, and preview up to 30% of your catalog free.",
 }: CatalogConverterProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isDragging, setIsDragging] = useState(false);
 
+  // Merchandising rules
   const [markupMultiplier, setMarkupMultiplier] = useState<number>(2.0);
   const [customMarkupInput, setCustomMarkupInput] = useState<string>("2.0");
+  const [priceRounding, setPriceRounding] = useState<PriceRoundingMode>("none");
+  const [compareAtMode, setCompareAtMode] = useState<CompareAtMode>("none");
+  const [vendorOverride, setVendorOverride] = useState<string>("");
+  const [extraTags, setExtraTags] = useState<string>("");
+  const [exportPlatform, setExportPlatform] =
+    useState<ExportPlatform>(defaultPlatform);
   const [showMarkupControls, setShowMarkupControls] = useState(false);
 
+  // Preview & Unlock state
   const [isLoadingPreview, setIsLoadingPreview] = useState(false);
   const [previewData, setPreviewData] = useState<PreviewResponse | null>(null);
+  const [unlockedCatalog, setUnlockedCatalog] =
+    useState<EditableCatalogExtraction | null>(null);
+  const [extractionProgress, setExtractionProgress] = useState<string | null>(
+    null
+  );
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const [bypassPaymentForTest, setBypassPaymentForTest] = useState(false);
   const [isCheckoutModalOpen, setIsCheckoutModalOpen] = useState(false);
   const [isOpeningCheckout, setIsOpeningCheckout] = useState(false);
   const [isDownloadingFull, setIsDownloadingFull] = useState(false);
-  const [downloadSummary, setDownloadSummary] = useState<DownloadSummary | null>(
-    null
+  const [downloadSummary, setDownloadSummary] =
+    useState<DownloadSummary | null>(null);
+
+  const activeCurrency =
+    unlockedCatalog?.currency || previewData?.currency || "USD";
+
+  const exportCatalogToCsvFile = useCallback(
+    (
+      catalog: EditableCatalogExtraction,
+      platform: ExportPlatform,
+      sourceFileName: string
+    ) => {
+      const csvOptions = {
+        markupMultiplier,
+        status: "draft" as const,
+        priceRounding,
+        compareAtMode,
+        vendorOverride,
+        extraTags,
+        currency: catalog.currency || "USD",
+      };
+
+      const csv =
+        platform === "woocommerce"
+          ? convertToWooCommerceCsv(catalog, csvOptions)
+          : convertToShopifyCsv(catalog, csvOptions);
+
+      const suffix = platform === "woocommerce" ? "woocommerce" : "shopify";
+      const downloadFileName = `${sanitizeBaseFilename(sourceFileName)}-${suffix}.csv`;
+
+      triggerBrowserCsvDownload(csv, downloadFileName);
+
+      const variantCount = catalog.products.reduce(
+        (acc, p) => acc + p.variants.length,
+        0
+      );
+
+      setDownloadSummary({
+        fileName: downloadFileName,
+        productCount: catalog.products.length,
+        variantCount,
+        platform,
+      });
+
+      track("csv_downloaded", {
+        products: catalog.products.length,
+        variants: variantCount,
+        platform,
+      });
+    },
+    [compareAtMode, extraTags, markupMultiplier, priceRounding, vendorOverride]
   );
 
   const runPreviewExtraction = useCallback(
     async (file: File, markup: number) => {
       setErrorMessage(null);
       setDownloadSummary(null);
+      setUnlockedCatalog(null);
       setIsLoadingPreview(true);
       setPreviewData(null);
 
       try {
+        const prepared = await preparePreviewUpload(file);
+
         const formData = new FormData();
-        formData.append("file", file);
+        formData.append("file", prepared.blob, file.name);
         formData.append("mode", "preview");
         formData.append("markupMultiplier", String(markup));
+        if (prepared.wasClientSliced) {
+          formData.append("wasClientSliced", "true");
+        }
 
         const res = await fetch("/api/parse-pdf", {
           method: "POST",
@@ -399,6 +554,7 @@ export default function CatalogConverter({
       if (!file) return;
       setErrorMessage(null);
       setDownloadSummary(null);
+      setUnlockedCatalog(null);
 
       const isPdf =
         file.type === "application/pdf" ||
@@ -416,11 +572,11 @@ export default function CatalogConverter({
         return;
       }
 
-      if (file.size > MAX_FILE_SIZE_BYTES) {
+      if (file.size > MAX_CLIENT_PDF_BYTES) {
         setErrorMessage(
           `File size (${formatFileSize(
             file.size
-          )}) exceeds the 4MB limit. Please compress or split your PDF and try again.`
+          )}) exceeds the 25 MB limit. Please compress or split your PDF and try again.`
         );
         return;
       }
@@ -465,6 +621,8 @@ export default function CatalogConverter({
   const handleReset = () => {
     setSelectedFile(null);
     setPreviewData(null);
+    setUnlockedCatalog(null);
+    setExtractionProgress(null);
     setErrorMessage(null);
     setDownloadSummary(null);
     setIsCheckoutModalOpen(false);
@@ -473,86 +631,123 @@ export default function CatalogConverter({
     }
   };
 
-  const triggerFullCsvDownload = useCallback(
+  const triggerFullCatalogUnlock = useCallback(
     async (checkoutId?: string) => {
       if (!selectedFile) return;
 
       setIsDownloadingFull(true);
       setErrorMessage(null);
+      setExtractionProgress("Preparing PDF pages…");
 
       try {
-        const formData = new FormData();
-        formData.append("file", selectedFile);
-        formData.append("mode", "full");
-        formData.append("markupMultiplier", String(markupMultiplier));
-        if (checkoutId) {
-          formData.append("checkoutId", checkoutId);
-        }
+        const { blobs, pageRanges, totalPages } =
+          await prepareFullUploadChunks(selectedFile, 8);
 
-        const res = await fetch("/api/parse-pdf", {
-          method: "POST",
-          body: formData,
-        });
+        const chunkExtractions: CatalogExtraction[] = new Array(blobs.length);
+        let nextIndex = 0;
+        let completedCount = 0;
 
-        if (!res.ok) {
-          let errorText = "Failed to convert the full catalog to CSV.";
-          try {
-            const json = await res.json();
-            if (json?.error) errorText = json.error;
-          } catch {
-            // ignore JSON parse failure
+        const updateProgress = (currentRange: string) => {
+          if (blobs.length === 1) {
+            setExtractionProgress(
+              `Extracting all ${totalPages} page${totalPages === 1 ? "" : "s"}…`
+            );
+          } else {
+            const pct = Math.round((completedCount / blobs.length) * 100);
+            setExtractionProgress(
+              `Extracting pages ${currentRange} of ${totalPages} (${pct}% complete)…`
+            );
           }
-          throw new Error(errorText);
-        }
+        };
 
-        const blob = await res.blob();
-        const disposition = res.headers.get("Content-Disposition") || "";
-        const match = disposition.match(/filename="([^"]+)"/);
-        const downloadFileName =
-          match?.[1] ||
-          `${selectedFile.name.replace(/\.pdf$/i, "")}-shopify.csv`;
+        // Process up to 2 client chunks concurrently to keep server & rate limits smooth
+        const concurrency = Math.min(2, blobs.length);
+        await Promise.all(
+          Array.from({ length: concurrency }, async () => {
+            while (nextIndex < blobs.length) {
+              const idx = nextIndex;
+              nextIndex += 1;
+              updateProgress(pageRanges[idx]);
 
-        const productCount = res.headers.get("X-Product-Count");
-        const variantCount = res.headers.get("X-Variant-Count");
+              const formData = new FormData();
+              formData.append(
+                "file",
+                blobs[idx],
+                blobs.length > 1
+                  ? `${selectedFile.name}-part-${idx + 1}.pdf`
+                  : selectedFile.name
+              );
+              formData.append("mode", "full");
+              formData.append("responseFormat", "json");
+              formData.append("markupMultiplier", String(markupMultiplier));
+              if (checkoutId) {
+                formData.append("checkoutId", checkoutId);
+              }
 
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = downloadFileName;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        window.URL.revokeObjectURL(url);
+              const res = await fetch("/api/parse-pdf", {
+                method: "POST",
+                body: formData,
+              });
 
+              const payload = await res.json();
+              if (!res.ok) {
+                throw new Error(
+                  payload?.error || "Failed to extract full catalog data."
+                );
+              }
+
+              chunkExtractions[idx] = {
+                currency: payload.currency || "USD",
+                products: payload.products || [],
+              };
+
+              completedCount += 1;
+              updateProgress(pageRanges[idx]);
+            }
+          })
+        );
+
+        const merged = mergeCatalogExtractions(chunkExtractions);
+        const editableCatalog: EditableCatalogExtraction = {
+          currency: merged.currency || "USD",
+          products: merged.products.map((p) => ({
+            ...p,
+            variants: p.variants.map((v) => ({
+              ...v,
+              customRetailPrice: null,
+            })),
+          })),
+        };
+
+        setUnlockedCatalog(editableCatalog);
         setIsCheckoutModalOpen(false);
-        track("csv_downloaded", {
-          products: Number(productCount || 0),
-          variants: Number(variantCount || 0),
-        });
-        setDownloadSummary({
-          fileName: downloadFileName,
-          productCount,
-          variantCount,
-        });
+
+        // Immediately trigger first CSV download so user gets their file right away
+        exportCatalogToCsvFile(
+          editableCatalog,
+          exportPlatform,
+          selectedFile.name
+        );
       } catch (err) {
         setIsCheckoutModalOpen(false);
         setErrorMessage(
           err instanceof Error
             ? err.message
-            : "An error occurred while downloading the CSV."
+            : "An error occurred while unlocking and building your CSV."
         );
       } finally {
         setIsDownloadingFull(false);
+        setExtractionProgress(null);
       }
     },
-    [markupMultiplier, selectedFile]
+    [exportCatalogToCsvFile, exportPlatform, markupMultiplier, selectedFile]
   );
 
   const handleDownloadCtaClick = async () => {
     if (!selectedFile) return;
 
     if (!isPaymentLive && bypassPaymentForTest) {
-      void triggerFullCsvDownload();
+      void triggerFullCatalogUnlock();
       return;
     }
 
@@ -593,7 +788,7 @@ export default function CatalogConverter({
         if (triggered) return;
         triggered = true;
         checkout.close();
-        void triggerFullCsvDownload(String(data.checkoutId));
+        void triggerFullCatalogUnlock(String(data.checkoutId));
       });
     } catch (err) {
       setErrorMessage(
@@ -606,7 +801,249 @@ export default function CatalogConverter({
     }
   };
 
-  const currency = previewData?.currency || "USD";
+  // Inline Editor mutation helpers
+  const updateProductField = <K extends keyof EditableProductData>(
+    productIdx: number,
+    field: K,
+    value: EditableProductData[K]
+  ) => {
+    setUnlockedCatalog((prev) => {
+      if (!prev) return prev;
+      const nextProducts = [...prev.products];
+      nextProducts[productIdx] = {
+        ...nextProducts[productIdx],
+        [field]: value,
+      };
+      return { ...prev, products: nextProducts };
+    });
+  };
+
+  const updateVariantField = <K extends keyof EditableVariantData>(
+    productIdx: number,
+    variantIdx: number,
+    field: K,
+    value: EditableVariantData[K]
+  ) => {
+    setUnlockedCatalog((prev) => {
+      if (!prev) return prev;
+      const nextProducts = [...prev.products];
+      const targetProduct = nextProducts[productIdx];
+      const nextVariants = [...targetProduct.variants];
+      nextVariants[variantIdx] = {
+        ...nextVariants[variantIdx],
+        [field]: value,
+      };
+      nextProducts[productIdx] = {
+        ...targetProduct,
+        variants: nextVariants,
+      };
+      return { ...prev, products: nextProducts };
+    });
+  };
+
+  const deleteVariantRow = (productIdx: number, variantIdx: number) => {
+    setUnlockedCatalog((prev) => {
+      if (!prev) return prev;
+      const nextProducts = [...prev.products];
+      const targetProduct = nextProducts[productIdx];
+      if (targetProduct.variants.length <= 1) {
+        nextProducts.splice(productIdx, 1);
+      } else {
+        const nextVariants = [...targetProduct.variants];
+        nextVariants.splice(variantIdx, 1);
+        nextProducts[productIdx] = {
+          ...targetProduct,
+          variants: nextVariants,
+        };
+      }
+      return { ...prev, products: nextProducts };
+    });
+  };
+
+  const roundingLabel =
+    priceRounding === "99"
+      ? ".99"
+      : priceRounding === "95"
+      ? ".95"
+      : priceRounding === "whole"
+      ? "Whole"
+      : "Exact";
+
+  const renderMerchandisingControls = () => (
+    <div className="space-y-3.5 rounded-lg border border-[#DCD5C7] bg-[#FFFDF9] p-4 shadow-2xs">
+      {/* Row 1: Markup + Psychological Price Rounding */}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div>
+          <label className="block font-mono text-[10.5px] uppercase tracking-wider text-[#6B665C]">
+            Wholesale Markup
+          </label>
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+            {MARKUP_PRESETS.map((preset) => {
+              const active = Math.abs(markupMultiplier - preset) < 0.001;
+              return (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => handlePresetClick(preset)}
+                  className={`rounded px-2.5 py-1 font-mono text-xs font-medium transition ${
+                    active
+                      ? "bg-[#1A4735] text-[#FFFDF9]"
+                      : "border border-[#D8D1C4] bg-white text-[#4A463E] hover:border-[#1A4735]"
+                  }`}
+                >
+                  {preset.toFixed(1)}x
+                </button>
+              );
+            })}
+            <div className="flex items-center rounded border border-[#D8D1C4] bg-white px-2 py-0.5 focus-within:border-[#1A4735]">
+              <input
+                type="number"
+                step="0.1"
+                min="0.1"
+                max="100"
+                aria-label="Custom markup multiplier"
+                value={customMarkupInput}
+                onChange={(e) => handleCustomMarkupChange(e.target.value)}
+                className="w-11 bg-transparent text-right font-mono text-xs font-semibold text-[#191815] outline-none"
+              />
+              <span className="ml-0.5 font-mono text-[11px] text-[#6B665C]">
+                x
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label className="block font-mono text-[10.5px] uppercase tracking-wider text-[#6B665C]">
+            Price Rounding (Psychological Ending)
+          </label>
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                { id: "none", label: "Exact" },
+                { id: "99", label: ".99" },
+                { id: "95", label: ".95" },
+                { id: "whole", label: "Whole ($17)" },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setPriceRounding(opt.id)}
+                className={`rounded px-2.5 py-1 font-mono text-xs font-medium transition ${
+                  priceRounding === opt.id
+                    ? "bg-[#1A4735] text-[#FFFDF9]"
+                    : "border border-[#D8D1C4] bg-white text-[#4A463E] hover:border-[#1A4735]"
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Row 2: MSRP / Compare-at Rule + Target Platform */}
+      <div className="grid gap-3 border-t border-dashed border-[#E5DFD3] pt-3 sm:grid-cols-2">
+        <div>
+          <label className="block font-mono text-[10.5px] uppercase tracking-wider text-[#6B665C]">
+            When Supplier Lists MSRP
+          </label>
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              onClick={() => setCompareAtMode("none")}
+              className={`rounded px-2.5 py-1 text-xs font-medium transition ${
+                compareAtMode === "none"
+                  ? "bg-[#1A4735] text-[#FFFDF9]"
+                  : "border border-[#D8D1C4] bg-white text-[#4A463E] hover:border-[#1A4735]"
+              }`}
+            >
+              Use MSRP as Price
+            </button>
+            <button
+              type="button"
+              onClick={() => setCompareAtMode("msrp_compare")}
+              className={`rounded px-2.5 py-1 text-xs font-medium transition ${
+                compareAtMode === "msrp_compare"
+                  ? "bg-[#1A4735] text-[#FFFDF9]"
+                  : "border border-[#D8D1C4] bg-white text-[#4A463E] hover:border-[#1A4735]"
+              }`}
+            >
+              Sale Mode (MSRP → Compare-at)
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label className="block font-mono text-[10.5px] uppercase tracking-wider text-[#6B665C]">
+            Default CSV Format
+          </label>
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              onClick={() => setExportPlatform("shopify")}
+              className={`rounded px-2.5 py-1 text-xs font-medium transition ${
+                exportPlatform === "shopify"
+                  ? "bg-[#1A4735] text-[#FFFDF9]"
+                  : "border border-[#D8D1C4] bg-white text-[#4A463E] hover:border-[#1A4735]"
+              }`}
+            >
+              Shopify CSV
+            </button>
+            <button
+              type="button"
+              onClick={() => setExportPlatform("woocommerce")}
+              className={`rounded px-2.5 py-1 text-xs font-medium transition ${
+                exportPlatform === "woocommerce"
+                  ? "bg-[#1A4735] text-[#FFFDF9]"
+                  : "border border-[#D8D1C4] bg-white text-[#4A463E] hover:border-[#1A4735]"
+              }`}
+            >
+              WooCommerce CSV
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Row 3: Bulk Vendor Override + Extra Season Tags */}
+      <div className="grid gap-3 border-t border-dashed border-[#E5DFD3] pt-3 sm:grid-cols-2">
+        <div>
+          <label
+            htmlFor="vendor-override-input"
+            className="block font-mono text-[10.5px] uppercase tracking-wider text-[#6B665C]"
+          >
+            Override Vendor / Brand (Optional)
+          </label>
+          <input
+            id="vendor-override-input"
+            type="text"
+            placeholder="Keep PDF supplier name"
+            value={vendorOverride}
+            onChange={(e) => setVendorOverride(e.target.value)}
+            className="mt-1 w-full rounded border border-[#D8D1C4] bg-white px-2.5 py-1.5 text-xs text-[#191815] outline-none placeholder:text-[#A39C8E] focus:border-[#1A4735]"
+          />
+        </div>
+
+        <div>
+          <label
+            htmlFor="extra-tags-input"
+            className="block font-mono text-[10.5px] uppercase tracking-wider text-[#6B665C]"
+          >
+            Append Tags to Every Product (Optional)
+          </label>
+          <input
+            id="extra-tags-input"
+            type="text"
+            placeholder="e.g. FW26, Wholesale, New Arrival"
+            value={extraTags}
+            onChange={(e) => setExtraTags(e.target.value)}
+            className="mt-1 w-full rounded border border-[#D8D1C4] bg-white px-2.5 py-1.5 text-xs text-[#191815] outline-none placeholder:text-[#A39C8E] focus:border-[#1A4735]"
+          />
+        </div>
+      </div>
+    </div>
+  );
 
   return (
     <div className="space-y-10">
@@ -627,12 +1064,11 @@ export default function CatalogConverter({
         {/* Left: Headline + Direct Dropzone + Pricing */}
         <div className="lg:col-span-6">
           <h1 className="font-editorial text-[40px] font-bold leading-[1.08] tracking-[-0.02em] text-[#191815] sm:text-[52px]">
-            Turn wholesale PDFs into Shopify-ready CSVs.
+            {heroTitle}
           </h1>
 
-          <p className="font-editorial mt-5 max-w-[440px] text-[18px] leading-[1.5] text-[#2F2D28]">
-            Group variants, keep SKUs intact, and preview up to 30% of your
-            catalog free.
+          <p className="font-editorial mt-5 max-w-[460px] text-[18px] leading-[1.5] text-[#2F2D28]">
+            {heroSubtitle}
           </p>
 
           {/* Dashed Dropzone Box */}
@@ -640,20 +1076,30 @@ export default function CatalogConverter({
             onDrop={handleDrop}
             onDragOver={handleDragOver}
             onDragLeave={handleDragLeave}
-            onClick={() => !isLoadingPreview && fileInputRef.current?.click()}
+            onClick={() =>
+              !isLoadingPreview &&
+              !isDownloadingFull &&
+              fileInputRef.current?.click()
+            }
             role="button"
             tabIndex={0}
             onKeyDown={(e) => {
               if (e.key === "Enter" || e.key === " ") {
                 e.preventDefault();
-                if (!isLoadingPreview) fileInputRef.current?.click();
+                if (!isLoadingPreview && !isDownloadingFull) {
+                  fileInputRef.current?.click();
+                }
               }
             }}
             className={`mt-7 flex cursor-pointer flex-col items-center justify-center rounded-xl border-[1.5px] border-dashed px-6 py-7 text-center transition ${
               isDragging
                 ? "border-[#1A4735] bg-[#1A4735]/6"
                 : "border-[#B8AFA0] bg-[#FAF6ED]/70 hover:border-[#1A4735] hover:bg-[#FBF8F0]"
-            } ${isLoadingPreview ? "pointer-events-none opacity-75" : ""}`}
+            } ${
+              isLoadingPreview || isDownloadingFull
+                ? "pointer-events-none opacity-75"
+                : ""
+            }`}
           >
             {selectedFile ? (
               <div className="flex flex-col items-center gap-3">
@@ -697,13 +1143,13 @@ export default function CatalogConverter({
                   Choose a PDF
                 </span>
                 <p className="mt-3 text-[13px] text-[#4A463E]">
-                  or drop it here · PDF up to 4 MB
+                  or drop it here · PDF up to 25 MB (tables &amp; lookbooks)
                 </p>
               </>
             )}
           </div>
 
-          {/* Pricing Line + Discreet Markup Toggle */}
+          {/* Pricing Line + Discreet Pricing Rules Button */}
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
             <p className="font-editorial text-[17px] text-[#2A2824]">
               Full CSV{" "}
@@ -719,57 +1165,14 @@ export default function CatalogConverter({
               className="inline-flex items-center gap-1.5 rounded-md border border-[#D7D0C1] bg-[#FFFDF9] px-2.5 py-1 font-mono text-[11px] text-[#4A463E] transition hover:border-[#1A4735] hover:text-[#1A4735]"
             >
               <SlidersHorizontal className="h-3 w-3" />
-              Markup: {markupMultiplier.toFixed(2).replace(/\.00$/, ".0")}x
+              Rules: {markupMultiplier.toFixed(2).replace(/\.00$/, ".0")}x ·{" "}
+              {roundingLabel}
             </button>
           </div>
 
-          {/* Collapsible Retail Markup Controls */}
+          {/* Collapsible Merchandising Rules */}
           {showMarkupControls && (
-            <div className="mt-3 rounded-lg border border-[#DCD5C7] bg-[#FFFDF9] p-3.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs text-[#5A554C]">
-                  Retail price when MSRP is absent:{" "}
-                  <strong className="font-mono text-[#191815]">
-                    Wholesale ×{" "}
-                    {markupMultiplier.toFixed(2).replace(/\.00$/, ".0")}
-                  </strong>
-                </span>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {MARKUP_PRESETS.map((preset) => {
-                    const active = Math.abs(markupMultiplier - preset) < 0.001;
-                    return (
-                      <button
-                        key={preset}
-                        type="button"
-                        onClick={() => handlePresetClick(preset)}
-                        className={`rounded px-2.5 py-1 font-mono text-xs font-medium transition ${
-                          active
-                            ? "bg-[#1A4735] text-[#FFFDF9]"
-                            : "border border-[#D8D1C4] bg-white text-[#4A463E] hover:border-[#1A4735]"
-                        }`}
-                      >
-                        {preset.toFixed(1)}x
-                      </button>
-                    );
-                  })}
-                  <div className="flex items-center rounded border border-[#D8D1C4] bg-white px-2 py-0.5 focus-within:border-[#1A4735]">
-                    <input
-                      type="number"
-                      step="0.1"
-                      min="0.1"
-                      max="100"
-                      aria-label="Custom markup multiplier"
-                      value={customMarkupInput}
-                      onChange={(e) => handleCustomMarkupChange(e.target.value)}
-                      className="w-11 bg-transparent text-right font-mono text-xs font-semibold text-[#191815] outline-none"
-                    />
-                    <span className="ml-0.5 font-mono text-[11px] text-[#6B665C]">
-                      x
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <div className="mt-3">{renderMerchandisingControls()}</div>
           )}
         </div>
 
@@ -809,344 +1212,716 @@ export default function CatalogConverter({
           <Check className="mt-0.5 h-4.5 w-4.5 shrink-0 text-[#1A4735]" />
           <div className="flex-1">
             <p className="font-semibold">
-              Your Shopify CSV has been downloaded.
+              {downloadSummary.platform === "woocommerce"
+                ? "Your WooCommerce CSV has been downloaded."
+                : "Your Shopify CSV has been downloaded."}
             </p>
             <p className="mt-0.5 text-xs text-[#2B5846]">
               <span className="font-mono font-semibold">
                 {downloadSummary.fileName}
-              </span>
-              {downloadSummary.productCount && downloadSummary.variantCount && (
-                <>
-                  {" "}
-                  — {downloadSummary.productCount} products (
-                  {downloadSummary.variantCount} variant rows)
-                </>
-              )}
+              </span>{" "}
+              — {downloadSummary.productCount} products (
+              {downloadSummary.variantCount} variant rows)
             </p>
             <p className="mt-1 text-xs text-[#436C5B]">
-              Go to Shopify Admin → Products → Import and upload this file.
-              Products import safely as <span className="font-mono">draft</span>
-              .
+              You can edit any title, SKU, option, or price in the unlocked
+              table below and re-download as many times as you like.
             </p>
           </div>
         </div>
       )}
 
-      {/* Loading State */}
-      {isLoadingPreview && (
+      {/* Loading State (Preview or Full Multi-Chunk Extraction) */}
+      {(isLoadingPreview || isDownloadingFull) && (
         <div className="rounded-xl border border-[#D8D1C4] bg-[#FFFDF9] px-6 py-10 text-center">
           <Loader2 className="mx-auto mb-3.5 h-6 w-6 animate-spin text-[#1A4735]" />
           <p className="font-editorial text-xl font-semibold text-[#191815]">
-            Reading your catalog and grouping variants…
+            {isDownloadingFull
+              ? extractionProgress ||
+                "Extracting full catalog and unlocking inline editor…"
+              : "Reading your catalog and grouping variants…"}
           </p>
           <p className="mt-1.5 text-xs text-[#6B665C]">
             Matching colors &amp; sizes, preserving leading-zero SKUs, and
-            checking tiered wholesale prices (usually 5–15 seconds).
+            checking tiered wholesale prices.
           </p>
         </div>
       )}
 
-      {/* Ledger-Style Preview Table + Unlock Strip */}
-      {previewData && !isLoadingPreview && (
-        <section className="overflow-hidden rounded-xl border border-[#D8D1C4] bg-[#FFFDF9] shadow-[0_14px_34px_-22px_rgba(25,24,21,0.22)]">
-          {/* Table Top Bar */}
-          <div className="flex flex-col gap-3 border-b border-[#E2DBD0] bg-[#FAF7F0] px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h3 className="font-editorial text-xl font-bold text-[#1A4735]">
-                  Free Preview · {previewData.stats.productCount} of{" "}
-                  {previewData.stats.totalDetected ??
-                    previewData.stats.productCount}
-                  {previewData.stats.hasMoreBeyondSample ? "+" : ""} Products
-                </h3>
-                <span className="rounded border border-[#D8D1C4] bg-white px-2 py-0.5 font-mono text-[11px] font-medium text-[#4A463E]">
-                  30% preview · {previewData.stats.variantCount} rows
-                </span>
+      {/* UNLOCKED FULL INLINE SPREADSHEET EDITOR */}
+      {unlockedCatalog && !isDownloadingFull && selectedFile && (
+        <section className="overflow-hidden rounded-xl border border-[#1A4735]/35 bg-[#FFFDF9] shadow-[0_16px_40px_-22px_rgba(25,24,21,0.24)]">
+          {/* Unlocked Editor Top Toolbar */}
+          <div className="flex flex-col gap-4 border-b border-[#E2DBD0] bg-[#FAF7F0] px-5 py-4 sm:px-6">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1 rounded bg-[#1A4735] px-2 py-0.5 font-mono text-[10.5px] font-semibold text-[#FFFDF9]">
+                    <PencilLine className="h-3 w-3" />
+                    UNLOCKED · INLINE EDITOR
+                  </span>
+                  <h3 className="font-editorial text-xl font-bold text-[#191815]">
+                    {unlockedCatalog.products.length} Products ·{" "}
+                    {unlockedCatalog.products.reduce(
+                      (acc, p) => acc + p.variants.length,
+                      0
+                    )}{" "}
+                    Variant Rows
+                  </h3>
+                </div>
+                <p className="mt-1 text-xs text-[#5A554C]">
+                  Click any cell below to tweak titles, SKUs, options, or
+                  prices. Re-download unlimited times at no extra charge.
+                </p>
               </div>
-              <p className="mt-0.5 font-mono text-[11px] text-[#6B665C]">
-                CURRENCY: {currency} · MARKUP:{" "}
-                {markupMultiplier.toFixed(2).replace(/\.00$/, ".0")}x · STATUS:
-                draft
-              </p>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    exportCatalogToCsvFile(
+                      unlockedCatalog,
+                      "shopify",
+                      selectedFile.name
+                    )
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-md bg-[#1A4735] px-4 py-2.5 text-xs font-semibold text-[#FFFDF9] shadow-2xs transition hover:bg-[#143729]"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Download Shopify CSV
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    exportCatalogToCsvFile(
+                      unlockedCatalog,
+                      "woocommerce",
+                      selectedFile.name
+                    )
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[#1A4735] bg-white px-3.5 py-2.5 text-xs font-semibold text-[#1A4735] transition hover:bg-[#EEF5F1]"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  WooCommerce CSV
+                </button>
+              </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => void handleDownloadCtaClick()}
-              disabled={isDownloadingFull || isOpeningCheckout}
-              className="inline-flex items-center justify-center gap-2 rounded-md bg-[#1A4735] px-4 py-2.5 text-xs font-semibold text-[#FFFDF9] transition hover:bg-[#143729] disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {isDownloadingFull ? (
-                <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  Converting full PDF…
-                </>
-              ) : isOpeningCheckout ? (
-                <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  Opening checkout…
-                </>
-              ) : (
-                <>
-                  <Download className="h-3.5 w-3.5" />
-                  Export Full CSV ($5.99)
-                </>
-              )}
-            </button>
+            {/* Always-Accessible Merchandising Bar inside Editor */}
+            {renderMerchandisingControls()}
           </div>
 
-          {/* Data Table */}
-          {previewData.products.length === 0 ? (
-            <div className="p-10 text-center text-sm text-[#6B665C]">
-              No products were found in this PDF. Please make sure the document
-              contains product names and pricing details.
-            </div>
-          ) : (
-            <div
-              className="select-none overflow-x-auto"
-              onCopy={(e) => e.preventDefault()}
-            >
-              <table className="w-full border-collapse text-left text-sm">
-                <thead>
-                  <tr className="border-b border-[#E2DBD0] bg-[#EFECE3]/70 font-mono text-[11px] uppercase tracking-wider text-[#5A554C]">
-                    <th className="px-6 py-3 font-medium">Product / Handle</th>
-                    <th className="px-4 py-3 font-medium">Variants</th>
-                    <th className="px-4 py-3 font-medium">SKU / Barcode</th>
-                    <th className="px-4 py-3 text-right font-medium">Cost</th>
-                    <th className="px-4 py-3 text-right font-medium">Price</th>
-                    <th className="px-4 py-3 text-center font-medium">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#ECE7DC]">
-                  {previewData.products.map((product, pIdx) =>
-                    product.variants.map((variant, vIdx) => {
-                      const isFirst = vIdx === 0;
-                      const isSingleDefault =
-                        product.variants.length === 1 &&
-                        !variant.option1Name &&
-                        !variant.option1Value;
-                      const retail = getComputedRetail(
-                        variant,
-                        markupMultiplier
-                      );
+          {/* Editable Spreadsheet Table */}
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-left text-xs">
+              <thead>
+                <tr className="border-b border-[#E2DBD0] bg-[#EFECE3]/80 font-mono text-[10.5px] uppercase tracking-wider text-[#5A554C]">
+                  <th className="min-w-[230px] px-4 py-3 font-medium">
+                    Product Title / Vendor / Type
+                  </th>
+                  <th className="min-w-[180px] px-3 py-3 font-medium">
+                    Option 1 / Option 2
+                  </th>
+                  <th className="min-w-[150px] px-3 py-3 font-medium">
+                    SKU / Barcode
+                  </th>
+                  <th className="min-w-[105px] px-3 py-3 text-right font-medium">
+                    Cost ({activeCurrency})
+                  </th>
+                  <th className="min-w-[130px] px-3 py-3 text-right font-medium">
+                    Retail Price ({activeCurrency})
+                  </th>
+                  <th className="w-10 px-3 py-3 text-center font-medium">
+                    Row
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#ECE7DC]">
+                {unlockedCatalog.products.map((product, pIdx) =>
+                  product.variants.map((variant, vIdx) => {
+                    const isFirst = vIdx === 0;
+                    const pricing = computeVariantPricing(variant, {
+                      markupMultiplier,
+                      priceRounding,
+                      compareAtMode,
+                      currency: activeCurrency,
+                    });
 
-                      return (
-                        <tr
-                          key={`${product.handle}-${pIdx}-${vIdx}`}
-                          className={`transition hover:bg-[#FAF7F0]/80 ${
-                            isFirst
-                              ? "border-t border-[#DCD5C7] bg-[#FFFDF9]"
-                              : "bg-[#FCFBF7]"
-                          }`}
-                        >
-                          <td className="max-w-xs px-6 py-3.5 align-top">
-                            {isFirst ? (
-                              <div>
-                                <p className="font-semibold text-[#191815]">
-                                  {product.title}
-                                </p>
-                                <p className="mt-0.5 font-mono text-[11px] text-[#7D776C]">
-                                  /{product.handle}
-                                </p>
-                                {(product.vendor || product.productType) && (
-                                  <div className="mt-1.5 flex flex-wrap gap-1.5 text-[11px]">
-                                    {product.vendor && (
-                                      <span className="text-[#6B665C]">
-                                        {product.vendor}
-                                      </span>
-                                    )}
-                                    {product.vendor && product.productType && (
-                                      <span className="text-[#C7BFAF]">·</span>
-                                    )}
-                                    {product.productType && (
-                                      <span className="font-medium text-[#1A4735]">
-                                        {product.productType}
-                                      </span>
-                                    )}
-                                  </div>
-                                )}
+                    return (
+                      <tr
+                        key={`${product.handle}-${pIdx}-${vIdx}`}
+                        className={
+                          isFirst
+                            ? "border-t border-[#DCD5C7] bg-[#FFFDF9]"
+                            : "bg-[#FCFBF7]"
+                        }
+                      >
+                        {/* Title / Vendor / Type */}
+                        <td className="px-4 py-2.5 align-top">
+                          {isFirst ? (
+                            <div className="space-y-1.5">
+                              <input
+                                type="text"
+                                value={product.title}
+                                onChange={(e) =>
+                                  updateProductField(
+                                    pIdx,
+                                    "title",
+                                    e.target.value
+                                  )
+                                }
+                                aria-label="Product title"
+                                className="w-full rounded border border-transparent bg-transparent px-1.5 py-1 text-xs font-semibold text-[#191815] transition hover:border-[#D8D1C4] focus:border-[#1A4735] focus:bg-white focus:outline-none"
+                              />
+                              <div className="flex gap-1.5">
+                                <input
+                                  type="text"
+                                  placeholder="Vendor"
+                                  value={
+                                    vendorOverride || (product.vendor ?? "")
+                                  }
+                                  disabled={Boolean(vendorOverride)}
+                                  onChange={(e) =>
+                                    updateProductField(
+                                      pIdx,
+                                      "vendor",
+                                      e.target.value || null
+                                    )
+                                  }
+                                  className="w-1/2 rounded border border-[#E7E1D4] bg-[#FAF8F2] px-1.5 py-0.5 text-[11px] text-[#5A554C] focus:border-[#1A4735] focus:bg-white focus:outline-none disabled:opacity-60"
+                                />
+                                <input
+                                  type="text"
+                                  placeholder="Product Type"
+                                  value={product.productType ?? ""}
+                                  onChange={(e) =>
+                                    updateProductField(
+                                      pIdx,
+                                      "productType",
+                                      e.target.value || null
+                                    )
+                                  }
+                                  className="w-1/2 rounded border border-[#E7E1D4] bg-[#FAF8F2] px-1.5 py-0.5 text-[11px] text-[#1A4735] focus:border-[#1A4735] focus:bg-white focus:outline-none"
+                                />
                               </div>
-                            ) : (
-                              <div className="border-l-2 border-[#DCD5C7] pl-3 font-mono text-[11px] text-[#8B8579]">
-                                /{product.handle}
-                              </div>
-                            )}
-                          </td>
-
-                          <td className="px-4 py-3.5 align-top">
-                            {isSingleDefault ? (
-                              <span className="inline-block rounded bg-[#F0ECE2] px-2 py-0.5 font-mono text-[11px] text-[#5C574E]">
-                                Default Title
-                              </span>
-                            ) : (
-                              <div className="flex flex-wrap gap-1.5">
-                                {variant.option1Value && (
-                                  <span className="inline-flex items-center gap-1 rounded border border-[#E2DBD0] bg-white px-2 py-0.5 text-xs text-[#191815]">
-                                    {variant.option1Name && (
-                                      <span className="text-[#8B8579]">
-                                        {variant.option1Name}:
-                                      </span>
-                                    )}
-                                    {variant.option1Value}
-                                  </span>
-                                )}
-                                {variant.option2Value && (
-                                  <span className="inline-flex items-center gap-1 rounded border border-[#E2DBD0] bg-white px-2 py-0.5 text-xs text-[#191815]">
-                                    {variant.option2Name && (
-                                      <span className="text-[#8B8579]">
-                                        {variant.option2Name}:
-                                      </span>
-                                    )}
-                                    {variant.option2Value}
-                                  </span>
-                                )}
-                              </div>
-                            )}
-                          </td>
-
-                          <td className="px-4 py-3.5 align-top font-mono text-xs tabular-nums">
-                            <p className="font-medium text-[#191815]">
-                              {variant.sku || "—"}
-                            </p>
-                            {variant.barcode && (
-                              <p className="mt-0.5 text-[11px] text-[#8B8579]">
-                                {variant.barcode}
-                              </p>
-                            )}
-                          </td>
-
-                          <td className="px-4 py-3.5 text-right align-top font-mono text-xs text-[#6B665C] tabular-nums">
-                            {formatPrice(variant.wholesalePrice, currency)}
-                          </td>
-
-                          <td className="px-4 py-3.5 text-right align-top tabular-nums">
-                            <div className="inline-flex flex-col items-end">
-                              <span className="font-mono text-sm font-semibold text-[#191815]">
-                                {formatPrice(retail.price, currency)}
-                              </span>
-                              {retail.isMsrp && (
-                                <span className="mt-0.5 font-mono text-[10px] font-medium text-[#7E2B27]">
-                                  MSRP used
-                                </span>
-                              )}
                             </div>
-                          </td>
+                          ) : (
+                            <div className="border-l-2 border-[#DCD5C7] py-1 pl-3 font-mono text-[11px] text-[#8B8579]">
+                              /{product.handle}
+                            </div>
+                          )}
+                        </td>
 
-                          <td className="px-4 py-3.5 text-center align-top">
-                            {isFirst ? (
-                              <span className="font-editorial text-xs italic text-[#6B665C]">
-                                Draft
-                              </span>
-                            ) : (
-                              <span className="text-xs text-[#D5CFC2]">—</span>
+                        {/* Options */}
+                        <td className="px-3 py-2.5 align-top">
+                          <div className="space-y-1">
+                            <input
+                              type="text"
+                              placeholder="Default Title"
+                              value={variant.option1Value ?? ""}
+                              onChange={(e) =>
+                                updateVariantField(
+                                  pIdx,
+                                  vIdx,
+                                  "option1Value",
+                                  e.target.value || null
+                                )
+                              }
+                              className="w-full rounded border border-[#E7E1D4] bg-white px-2 py-1 text-xs text-[#191815] focus:border-[#1A4735] focus:outline-none"
+                            />
+                            {(variant.option2Name || variant.option2Value) && (
+                              <input
+                                type="text"
+                                placeholder="Option 2 value"
+                                value={variant.option2Value ?? ""}
+                                onChange={(e) =>
+                                  updateVariantField(
+                                    pIdx,
+                                    vIdx,
+                                    "option2Value",
+                                    e.target.value || null
+                                  )
+                                }
+                                className="w-full rounded border border-[#E7E1D4] bg-white px-2 py-1 text-xs text-[#191815] focus:border-[#1A4735] focus:outline-none"
+                              />
                             )}
-                          </td>
-                        </tr>
-                      );
-                    })
-                  )}
-                </tbody>
-              </table>
-            </div>
-          )}
+                          </div>
+                        </td>
 
-          {/* Blurred Continuation + Unlock Card */}
-          <div className="relative border-t border-[#E2DBD0] bg-[#F7F3EA]">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none select-none divide-y divide-[#E7E1D5] px-6 py-2 opacity-50 blur-[4px]"
-            >
-              {[1, 2, 3].map((row) => (
-                <div
-                  key={row}
-                  className="grid grid-cols-6 items-center gap-4 py-4 text-sm text-[#4A463E]"
+                        {/* SKU & Barcode */}
+                        <td className="px-3 py-2.5 align-top font-mono">
+                          <div className="space-y-1">
+                            <input
+                              type="text"
+                              placeholder="SKU"
+                              value={variant.sku ?? ""}
+                              onChange={(e) =>
+                                updateVariantField(
+                                  pIdx,
+                                  vIdx,
+                                  "sku",
+                                  e.target.value || null
+                                )
+                              }
+                              className="w-full rounded border border-[#E7E1D4] bg-white px-2 py-1 text-xs text-[#191815] focus:border-[#1A4735] focus:outline-none"
+                            />
+                            <input
+                              type="text"
+                              placeholder="Barcode / UPC"
+                              value={variant.barcode ?? ""}
+                              onChange={(e) =>
+                                updateVariantField(
+                                  pIdx,
+                                  vIdx,
+                                  "barcode",
+                                  e.target.value || null
+                                )
+                              }
+                              className="w-full rounded border border-[#E7E1D4] bg-[#FAF8F2] px-2 py-0.5 text-[10.5px] text-[#6B665C] focus:border-[#1A4735] focus:bg-white focus:outline-none"
+                            />
+                          </div>
+                        </td>
+
+                        {/* Wholesale Cost */}
+                        <td className="px-3 py-2.5 text-right align-top font-mono tabular-nums">
+                          <input
+                            type="number"
+                            step="0.01"
+                            placeholder="0.00"
+                            value={variant.wholesalePrice ?? ""}
+                            onChange={(e) => {
+                              const raw = e.target.value;
+                              updateVariantField(
+                                pIdx,
+                                vIdx,
+                                "wholesalePrice",
+                                raw === "" ? null : Number(raw)
+                              );
+                            }}
+                            className="w-24 rounded border border-[#E7E1D4] bg-white px-2 py-1 text-right text-xs text-[#4A463E] focus:border-[#1A4735] focus:outline-none"
+                          />
+                        </td>
+
+                        {/* Retail Price (Formula or Custom Override) */}
+                        <td className="px-3 py-2.5 text-right align-top font-mono tabular-nums">
+                          <div className="inline-flex flex-col items-end gap-1">
+                            <div className="flex items-center gap-1">
+                              {pricing.isCustomOverride && (
+                                <button
+                                  type="button"
+                                  title="Reset to formula price"
+                                  onClick={() =>
+                                    updateVariantField(
+                                      pIdx,
+                                      vIdx,
+                                      "customRetailPrice",
+                                      null
+                                    )
+                                  }
+                                  className="rounded p-0.5 text-[#7E2B27] hover:bg-[#FAF0EE]"
+                                >
+                                  <RotateCcw className="h-3 w-3" />
+                                </button>
+                              )}
+                              <input
+                                type="number"
+                                step="0.01"
+                                placeholder="0.00"
+                                value={
+                                  pricing.price !== null
+                                    ? Number(pricing.price.toFixed(2))
+                                    : ""
+                                }
+                                onChange={(e) => {
+                                  const raw = e.target.value;
+                                  updateVariantField(
+                                    pIdx,
+                                    vIdx,
+                                    "customRetailPrice",
+                                    raw === "" ? null : Number(raw)
+                                  );
+                                }}
+                                className={`w-24 rounded border px-2 py-1 text-right text-xs font-semibold focus:border-[#1A4735] focus:outline-none ${
+                                  pricing.isCustomOverride
+                                    ? "border-[#7E2B27]/50 bg-[#FDF8F6] text-[#7E2B27]"
+                                    : "border-[#E7E1D4] bg-white text-[#191815]"
+                                }`}
+                              />
+                            </div>
+                            {pricing.compareAtPrice !== null && (
+                              <span className="text-[10px] text-[#7D776C] line-through">
+                                {formatPrice(
+                                  pricing.compareAtPrice,
+                                  activeCurrency
+                                )}
+                              </span>
+                            )}
+                          </div>
+                        </td>
+
+                        {/* Delete Variant Row */}
+                        <td className="px-3 py-2.5 text-center align-top">
+                          <button
+                            type="button"
+                            onClick={() => deleteVariantRow(pIdx, vIdx)}
+                            title="Remove row"
+                            className="rounded p-1 text-[#9C9486] transition hover:bg-[#FDF3F0] hover:text-[#B8532A]"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
+      {/* PREVIEW TABLE + BLURRED PAYWALL (Shown before unlock) */}
+      {previewData &&
+        !unlockedCatalog &&
+        !isLoadingPreview &&
+        !isDownloadingFull && (
+          <section className="overflow-hidden rounded-xl border border-[#D8D1C4] bg-[#FFFDF9] shadow-[0_14px_34px_-22px_rgba(25,24,21,0.22)]">
+            {/* Table Top Bar */}
+            <div className="flex flex-col gap-3 border-b border-[#E2DBD0] bg-[#FAF7F0] px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="font-editorial text-xl font-bold text-[#1A4735]">
+                    Free Preview · {previewData.stats.productCount} of{" "}
+                    {previewData.stats.totalDetected ??
+                      previewData.stats.productCount}
+                    {previewData.stats.hasMoreBeyondSample ? "+" : ""} Products
+                  </h3>
+                  <span className="rounded border border-[#D8D1C4] bg-white px-2 py-0.5 font-mono text-[11px] font-medium text-[#4A463E]">
+                    30% preview · {previewData.stats.variantCount} rows
+                  </span>
+                </div>
+                <p className="mt-0.5 font-mono text-[11px] text-[#6B665C]">
+                  CURRENCY: {activeCurrency} · MARKUP:{" "}
+                  {markupMultiplier.toFixed(2).replace(/\.00$/, ".0")}x ·
+                  ROUNDING: {roundingLabel} · FORMAT:{" "}
+                  {exportPlatform.toUpperCase()}
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowMarkupControls((prev) => !prev)}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[#D7D0C1] bg-white px-3 py-2 text-xs font-medium text-[#3F3C36] transition hover:border-[#1A4735]"
                 >
-                  <div className="col-span-2">
-                    <p className="font-semibold">
-                      Catalog Product Line Item #{row + 5}
-                    </p>
-                    <p className="font-mono text-xs text-[#8B8579]">
-                      /catalog-product-line-item-{row + 5}
-                    </p>
-                  </div>
-                  <div className="text-xs">Color: Charcoal · Size: M</div>
-                  <div className="font-mono text-xs">00841{row}-CH-M</div>
-                  <div className="text-right font-mono text-xs">$14.50</div>
-                  <div className="text-right font-mono text-sm font-semibold">
-                    $29.00
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-t from-[#F7F3EA] via-[#F7F3EA]/90 to-transparent p-4">
-              <div className="w-full max-w-lg rounded-xl border border-[#D8D1C4] bg-[#FFFDF9] p-6 shadow-md">
-                <div>
-                  <p className="font-mono text-[11px] uppercase tracking-wider text-[#7E2B27]">
-                    {previewData.stats.lockedCount &&
-                    previewData.stats.lockedCount > 0
-                      ? `${previewData.stats.lockedCount}${
-                          previewData.stats.hasMoreBeyondSample ? "+" : ""
-                        } more products locked`
-                      : "Full Catalog Export"}
-                  </p>
-                  <h4 className="font-editorial mt-0.5 text-xl font-bold text-[#191815]">
-                    Unlock all products &amp; download the Shopify CSV
-                  </h4>
-                  <p className="mt-1 text-xs leading-relaxed text-[#6B665C]">
-                    Pay $5.99 once for this file. Includes every product,
-                    variant, HTML description, tags, and weight in official
-                    17-column Shopify CSV format.
-                  </p>
-                </div>
+                  <SlidersHorizontal className="h-3.5 w-3.5" />
+                  Pricing &amp; Tag Rules
+                </button>
 
                 <button
                   type="button"
                   onClick={() => void handleDownloadCtaClick()}
                   disabled={isDownloadingFull || isOpeningCheckout}
-                  className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-md bg-[#1A4735] px-5 py-3 text-sm font-semibold text-[#FFFDF9] transition hover:bg-[#143729] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex items-center justify-center gap-2 rounded-md bg-[#1A4735] px-4 py-2 text-xs font-semibold text-[#FFFDF9] transition hover:bg-[#143729] disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  {isDownloadingFull ? (
+                  {isOpeningCheckout ? (
                     <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      Building your full Shopify CSV…
-                    </>
-                  ) : isOpeningCheckout ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      Opening secure checkout…
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      Opening checkout…
                     </>
                   ) : (
                     <>
-                      <span>Unlock Full CSV — $5.99 One-Time</span>
-                      <ArrowRight className="h-4 w-4" />
+                      <Download className="h-3.5 w-3.5" />
+                      Unlock &amp; Edit Full CSV ($5.99)
                     </>
                   )}
                 </button>
-
-                {!isPaymentLive && (
-                  <label
-                    htmlFor="mvp-bypass-toggle"
-                    className="mt-3 flex cursor-pointer items-center justify-center gap-2 text-xs text-[#6B665C] hover:text-[#191815]"
-                  >
-                    <input
-                      id="mvp-bypass-toggle"
-                      type="checkbox"
-                      checked={bypassPaymentForTest}
-                      onChange={(e) => setBypassPaymentForTest(e.target.checked)}
-                      className="h-3.5 w-3.5 rounded border-[#C7BFAF] accent-[#1A4735]"
-                    />
-                    <span>
-                      MVP test mode: skip checkout modal and download CSV
-                      directly
-                    </span>
-                  </label>
-                )}
               </div>
             </div>
-          </div>
-        </section>
-      )}
+
+            {showMarkupControls && (
+              <div className="border-b border-[#E2DBD0] bg-[#FAF7F0]/50 px-5 py-3.5 sm:px-6">
+                {renderMerchandisingControls()}
+              </div>
+            )}
+
+            {/* Data Table */}
+            {previewData.products.length === 0 ? (
+              <div className="p-10 text-center text-sm text-[#6B665C]">
+                No products were found in this PDF. Please make sure the
+                document contains product names and pricing details.
+              </div>
+            ) : (
+              <div
+                className="select-none overflow-x-auto"
+                onCopy={(e) => e.preventDefault()}
+              >
+                <table className="w-full border-collapse text-left text-sm">
+                  <thead>
+                    <tr className="border-b border-[#E2DBD0] bg-[#EFECE3]/70 font-mono text-[11px] uppercase tracking-wider text-[#5A554C]">
+                      <th className="px-6 py-3 font-medium">
+                        Product / Handle
+                      </th>
+                      <th className="px-4 py-3 font-medium">Variants</th>
+                      <th className="px-4 py-3 font-medium">SKU / Barcode</th>
+                      <th className="px-4 py-3 text-right font-medium">Cost</th>
+                      <th className="px-4 py-3 text-right font-medium">
+                        Price
+                      </th>
+                      <th className="px-4 py-3 text-center font-medium">
+                        Status
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#ECE7DC]">
+                    {previewData.products.map((product, pIdx) =>
+                      product.variants.map((variant, vIdx) => {
+                        const isFirst = vIdx === 0;
+                        const isSingleDefault =
+                          product.variants.length === 1 &&
+                          !variant.option1Name &&
+                          !variant.option1Value;
+                        const pricing = computeVariantPricing(variant, {
+                          markupMultiplier,
+                          priceRounding,
+                          compareAtMode,
+                          currency: activeCurrency,
+                        });
+                        const displayVendor =
+                          vendorOverride.trim() || product.vendor;
+
+                        return (
+                          <tr
+                            key={`${product.handle}-${pIdx}-${vIdx}`}
+                            className={`transition hover:bg-[#FAF7F0]/80 ${
+                              isFirst
+                                ? "border-t border-[#DCD5C7] bg-[#FFFDF9]"
+                                : "bg-[#FCFBF7]"
+                            }`}
+                          >
+                            <td className="max-w-xs px-6 py-3.5 align-top">
+                              {isFirst ? (
+                                <div>
+                                  <p className="font-semibold text-[#191815]">
+                                    {product.title}
+                                  </p>
+                                  <p className="mt-0.5 font-mono text-[11px] text-[#7D776C]">
+                                    /{product.handle}
+                                  </p>
+                                  {(displayVendor || product.productType) && (
+                                    <div className="mt-1.5 flex flex-wrap gap-1.5 text-[11px]">
+                                      {displayVendor && (
+                                        <span className="text-[#6B665C]">
+                                          {displayVendor}
+                                        </span>
+                                      )}
+                                      {displayVendor && product.productType && (
+                                        <span className="text-[#C7BFAF]">
+                                          ·
+                                        </span>
+                                      )}
+                                      {product.productType && (
+                                        <span className="font-medium text-[#1A4735]">
+                                          {product.productType}
+                                        </span>
+                                      )}
+                                    </div>
+                                  )}
+                                </div>
+                              ) : (
+                                <div className="border-l-2 border-[#DCD5C7] pl-3 font-mono text-[11px] text-[#8B8579]">
+                                  /{product.handle}
+                                </div>
+                              )}
+                            </td>
+
+                            <td className="px-4 py-3.5 align-top">
+                              {isSingleDefault ? (
+                                <span className="inline-block rounded bg-[#F0ECE2] px-2 py-0.5 font-mono text-[11px] text-[#5C574E]">
+                                  Default Title
+                                </span>
+                              ) : (
+                                <div className="flex flex-wrap gap-1.5">
+                                  {variant.option1Value && (
+                                    <span className="inline-flex items-center gap-1 rounded border border-[#E2DBD0] bg-white px-2 py-0.5 text-xs text-[#191815]">
+                                      {variant.option1Name && (
+                                        <span className="text-[#8B8579]">
+                                          {variant.option1Name}:
+                                        </span>
+                                      )}
+                                      {variant.option1Value}
+                                    </span>
+                                  )}
+                                  {variant.option2Value && (
+                                    <span className="inline-flex items-center gap-1 rounded border border-[#E2DBD0] bg-white px-2 py-0.5 text-xs text-[#191815]">
+                                      {variant.option2Name && (
+                                        <span className="text-[#8B8579]">
+                                          {variant.option2Name}:
+                                        </span>
+                                      )}
+                                      {variant.option2Value}
+                                    </span>
+                                  )}
+                                </div>
+                              )}
+                            </td>
+
+                            <td className="px-4 py-3.5 align-top font-mono text-xs tabular-nums">
+                              <p className="font-medium text-[#191815]">
+                                {variant.sku || "—"}
+                              </p>
+                              {variant.barcode && (
+                                <p className="mt-0.5 text-[11px] text-[#8B8579]">
+                                  {variant.barcode}
+                                </p>
+                              )}
+                            </td>
+
+                            <td className="px-4 py-3.5 text-right align-top font-mono text-xs text-[#6B665C] tabular-nums">
+                              {formatPrice(
+                                variant.wholesalePrice,
+                                activeCurrency
+                              )}
+                            </td>
+
+                            <td className="px-4 py-3.5 text-right align-top tabular-nums">
+                              <div className="inline-flex flex-col items-end">
+                                <span className="font-mono text-sm font-semibold text-[#191815]">
+                                  {formatPrice(pricing.price, activeCurrency)}
+                                </span>
+                                {pricing.compareAtPrice !== null ? (
+                                  <span className="mt-0.5 font-mono text-[10px] text-[#7D776C] line-through">
+                                    {formatPrice(
+                                      pricing.compareAtPrice,
+                                      activeCurrency
+                                    )}
+                                  </span>
+                                ) : pricing.isMsrpUsed ? (
+                                  <span className="mt-0.5 font-mono text-[10px] font-medium text-[#7E2B27]">
+                                    MSRP used
+                                  </span>
+                                ) : null}
+                              </div>
+                            </td>
+
+                            <td className="px-4 py-3.5 text-center align-top">
+                              {isFirst ? (
+                                <span className="font-editorial text-xs italic text-[#6B665C]">
+                                  Draft
+                                </span>
+                              ) : (
+                                <span className="text-xs text-[#D5CFC2]">
+                                  —
+                                </span>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {/* Blurred Continuation + Unlock Card */}
+            <div className="relative border-t border-[#E2DBD0] bg-[#F7F3EA]">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none select-none divide-y divide-[#E7E1D5] px-6 py-2 opacity-50 blur-[4px]"
+              >
+                {[1, 2, 3].map((row) => (
+                  <div
+                    key={row}
+                    className="grid grid-cols-6 items-center gap-4 py-4 text-sm text-[#4A463E]"
+                  >
+                    <div className="col-span-2">
+                      <p className="font-semibold">
+                        Catalog Product Line Item #{row + 5}
+                      </p>
+                      <p className="font-mono text-xs text-[#8B8579]">
+                        /catalog-product-line-item-{row + 5}
+                      </p>
+                    </div>
+                    <div className="text-xs">Color: Charcoal · Size: M</div>
+                    <div className="font-mono text-xs">00841{row}-CH-M</div>
+                    <div className="text-right font-mono text-xs">$14.50</div>
+                    <div className="text-right font-mono text-sm font-semibold">
+                      $28.99
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-t from-[#F7F3EA] via-[#F7F3EA]/90 to-transparent p-4">
+                <div className="w-full max-w-lg rounded-xl border border-[#D8D1C4] bg-[#FFFDF9] p-6 shadow-md">
+                  <div>
+                    <p className="font-mono text-[11px] uppercase tracking-wider text-[#7E2B27]">
+                      {previewData.stats.lockedCount &&
+                      previewData.stats.lockedCount > 0
+                        ? `${previewData.stats.lockedCount}${
+                            previewData.stats.hasMoreBeyondSample ? "+" : ""
+                          } more products locked`
+                        : "Full Catalog Export + Inline Editor"}
+                    </p>
+                    <h4 className="font-editorial mt-0.5 text-xl font-bold text-[#191815]">
+                      Unlock all products, edit inline &amp; export CSV
+                    </h4>
+                    <p className="mt-1 text-xs leading-relaxed text-[#6B665C]">
+                      One-time $5.99 payment unlocks the{" "}
+                      <strong className="font-semibold text-[#191815]">
+                        interactive spreadsheet editor
+                      </strong>{" "}
+                      with unlimited Shopify &amp; WooCommerce CSV re-downloads.
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => void handleDownloadCtaClick()}
+                    disabled={isDownloadingFull || isOpeningCheckout}
+                    className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-md bg-[#1A4735] px-5 py-3 text-sm font-semibold text-[#FFFDF9] transition hover:bg-[#143729] disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {isOpeningCheckout ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        Opening secure checkout…
+                      </>
+                    ) : (
+                      <>
+                        <span>
+                          Unlock Full Editor &amp; CSV — $5.99 One-Time
+                        </span>
+                        <ArrowRight className="h-4 w-4" />
+                      </>
+                    )}
+                  </button>
+
+                  {!isPaymentLive && (
+                    <label
+                      htmlFor="mvp-bypass-toggle"
+                      className="mt-3 flex cursor-pointer items-center justify-center gap-2 text-xs text-[#6B665C] hover:text-[#191815]"
+                    >
+                      <input
+                        id="mvp-bypass-toggle"
+                        type="checkbox"
+                        checked={bypassPaymentForTest}
+                        onChange={(e) =>
+                          setBypassPaymentForTest(e.target.checked)
+                        }
+                        className="h-3.5 w-3.5 rounded border-[#C7BFAF] accent-[#1A4735]"
+                      />
+                      <span>
+                        MVP test mode: skip checkout modal and unlock editor
+                        directly
+                      </span>
+                    </label>
+                  )}
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
 
       {/* Mock Checkout Modal (only when Polar keys are unset locally) */}
       {isCheckoutModalOpen && (
@@ -1166,7 +1941,7 @@ export default function CatalogConverter({
                   id="checkout-modal-title"
                   className="font-editorial mt-0.5 text-lg font-semibold text-[#191815]"
                 >
-                  Full Shopify CSV Export
+                  Full Catalog Unlock &amp; Inline Editor
                 </h3>
               </div>
               <button
@@ -1188,15 +1963,16 @@ export default function CatalogConverter({
                 </dd>
               </div>
               <div className="flex items-center justify-between">
-                <dt className="text-[#6B665C]">Retail markup</dt>
+                <dt className="text-[#6B665C]">Pricing rule</dt>
                 <dd className="font-mono text-xs font-medium text-[#191815]">
-                  {markupMultiplier.toFixed(2).replace(/\.00$/, ".0")}x
+                  {markupMultiplier.toFixed(2).replace(/\.00$/, ".0")}x ·{" "}
+                  {roundingLabel}
                 </dd>
               </div>
               <div className="flex items-center justify-between">
-                <dt className="text-[#6B665C]">Format</dt>
+                <dt className="text-[#6B665C]">Includes</dt>
                 <dd className="font-mono text-xs text-[#191815]">
-                  Shopify Official CSV (UTF-8 BOM)
+                  Inline Editor + Shopify &amp; Woo CSV
                 </dd>
               </div>
               <div className="flex items-center justify-between border-t border-dashed border-[#DFD8CA] pt-3">
@@ -1226,18 +2002,18 @@ export default function CatalogConverter({
               <button
                 type="button"
                 disabled={isDownloadingFull}
-                onClick={() => void triggerFullCsvDownload()}
+                onClick={() => void triggerFullCatalogUnlock()}
                 className="inline-flex flex-[2] items-center justify-center gap-2 rounded-md bg-[#1A4735] px-4 py-2.5 text-xs font-semibold text-[#FFFDF9] transition hover:bg-[#143729] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {isDownloadingFull ? (
                   <>
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    Generating CSV…
+                    Unlocking…
                   </>
                 ) : (
                   <>
                     <Download className="h-3.5 w-3.5" />
-                    Complete Test &amp; Download CSV
+                    Unlock Editor &amp; Download CSV
                   </>
                 )}
               </button>

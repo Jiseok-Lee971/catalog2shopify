@@ -416,7 +416,7 @@ export default function HomePage() {
         </section>
 
         {/* Minimalist Editorial Footer */}
-        <footer className="flex flex-col items-center justify-between gap-3 py-6 sm:flex-row">
+        <footer className="flex flex-col items-center justify-between gap-4 py-6 sm:flex-row">
           <Link href="/" className="flex items-center gap-2">
             <BrandMark className="h-5 w-5" />
             <span className="font-editorial text-[17px] font-bold text-[#191815]">
@@ -424,7 +424,32 @@ export default function HomePage() {
             </span>
           </Link>
 
-          <nav className="flex items-center gap-6 font-editorial text-[14px] text-[#3F3C36]">
+          <nav className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 font-editorial text-[14px] text-[#3F3C36]">
+            <Link
+              href="/pdf-price-list-to-shopify"
+              className="transition hover:text-[#1A4735]"
+            >
+              Price Lists
+            </Link>
+            <Link
+              href="/lookbook-pdf-to-shopify"
+              className="transition hover:text-[#1A4735]"
+            >
+              Lookbooks
+            </Link>
+            <Link
+              href="/invoice-pdf-to-shopify-csv"
+              className="transition hover:text-[#1A4735]"
+            >
+              Invoices
+            </Link>
+            <Link
+              href="/pdf-to-woocommerce-csv"
+              className="transition hover:text-[#1A4735]"
+            >
+              WooCommerce
+            </Link>
+            <span className="hidden text-[#C7BFAF] sm:inline">·</span>
             <Link href="/privacy" className="transition hover:text-[#1A4735]">
               Privacy
             </Link>
