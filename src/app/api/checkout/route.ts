@@ -1,5 +1,8 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { createPolarCheckout, isPolarConfigured } from "@/lib/polar";
+import { checkRateLimits, getClientIp } from "@/lib/rateLimit";
+import { countEvent } from "@/lib/metrics";
+import { parseChunkManifest } from "@/lib/unlockBinding";
 
 export async function POST(request: Request) {
   try {
@@ -11,8 +14,22 @@ export async function POST(request: Request) {
       });
     }
 
+    const limit = await checkRateLimits([
+      { key: `checkout:ip:${getClientIp(request)}`, limit: 20, windowSec: 600 },
+    ]);
+    if (!limit.ok) {
+      return NextResponse.json(
+        { error: "Too many checkout attempts. Please wait a few minutes." },
+        {
+          status: 429,
+          headers: { "Retry-After": String(limit.retryAfterSec) },
+        }
+      );
+    }
+
     let fileName = "catalog.pdf";
     let fileHash: string | undefined;
+    let chunkHashes: string[] | null = null;
     try {
       const body = await request.json();
       if (typeof body?.fileName === "string" && body.fileName.trim()) {
@@ -21,8 +38,19 @@ export async function POST(request: Request) {
       if (typeof body?.fileHash === "string" && body.fileHash.trim()) {
         fileHash = body.fileHash.trim();
       }
+      chunkHashes = parseChunkManifest(body?.chunkHashes);
     } catch {
-      // Optional JSON body
+      // Invalid JSON body: handled by the chunkHashes check below
+    }
+
+    if (!chunkHashes) {
+      return NextResponse.json(
+        {
+          error:
+            "Could not prepare this PDF for checkout. Please refresh the page and try again.",
+        },
+        { status: 400 }
+      );
     }
 
     const origin =
@@ -33,8 +61,11 @@ export async function POST(request: Request) {
     const { checkoutId, checkoutUrl } = await createPolarCheckout({
       fileName,
       fileHash,
+      chunkHashes,
       embedOrigin: origin,
     });
+
+    after(() => countEvent("checkout_created"));
 
     return NextResponse.json({
       mockMode: false,

@@ -35,8 +35,18 @@ import {
   MAX_CLIENT_PDF_BYTES,
   prepareFullUploadChunks,
   preparePreviewUpload,
+  type PreparedFullChunks,
 } from "@/lib/clientPdfChunker";
 import { mergeCatalogExtractions } from "@/lib/mergeCatalogs";
+import { sha256Hex } from "@/lib/unlockBinding";
+
+type UnlockSource = "checkout" | "recovery" | "test";
+
+interface PreparedUpload {
+  file: File;
+  chunks: PreparedFullChunks;
+  chunkHashes: string[];
+}
 
 const MARKUP_PRESETS = [1.5, 2.0, 2.5, 3.0];
 const SAVED_SESSION_STORAGE_KEY = "catalogtocsv_unlocked_session_v1";
@@ -119,21 +129,6 @@ function sanitizeBaseFilename(originalName: string): string {
     .replace(/[^a-z0-9-_]+/g, "-")
     .replace(/^-+|-+$/g, "");
   return safe || "wholesale-catalog";
-}
-
-async function computeFileSha256Hex(file: File): Promise<string | undefined> {
-  try {
-    if (typeof window === "undefined" || !window.crypto?.subtle) {
-      return undefined;
-    }
-    const buf = await file.arrayBuffer();
-    const hashBuf = await window.crypto.subtle.digest("SHA-256", buf);
-    return Array.from(new Uint8Array(hashBuf))
-      .map((b) => b.toString(16).padStart(2, "0"))
-      .join("");
-  } catch {
-    return undefined;
-  }
 }
 
 function triggerBrowserCsvDownload(csvContent: string, fileName: string) {
@@ -497,6 +492,26 @@ export default function CatalogConverter({
   const [downloadSummary, setDownloadSummary] =
     useState<DownloadSummary | null>(null);
 
+  // Upload chunks + their hashes, computed once per file. Checkout binds the
+  // payment to these hashes, and unlock uploads exactly these bytes.
+  const preparedUploadRef = useRef<PreparedUpload | null>(null);
+
+  const getPreparedUpload = useCallback(
+    async (file: File): Promise<PreparedUpload> => {
+      if (preparedUploadRef.current?.file === file) {
+        return preparedUploadRef.current;
+      }
+      const chunks = await prepareFullUploadChunks(file, 8);
+      const chunkHashes = await Promise.all(
+        chunks.blobs.map(async (blob) => sha256Hex(await blob.arrayBuffer()))
+      );
+      const prepared = { file, chunks, chunkHashes };
+      preparedUploadRef.current = prepared;
+      return prepared;
+    },
+    []
+  );
+
   // Auto-restore unlocked catalog from localStorage on page load / refresh
   useEffect(() => {
     try {
@@ -656,6 +671,7 @@ export default function CatalogConverter({
       setIsLoadingPreview(true);
       setPreviewData(null);
 
+      let failedStatus = 0;
       try {
         const prepared = await preparePreviewUpload(file);
 
@@ -672,9 +688,11 @@ export default function CatalogConverter({
           body: formData,
         });
 
-        const payload = await res.json();
+        // Platform errors (e.g. a 504 timeout) return HTML, not JSON
+        const payload = await res.json().catch(() => null);
 
-        if (!res.ok) {
+        if (!res.ok || !payload) {
+          failedStatus = res.status;
           const detailText = payload?.details ? ` (${payload.details})` : "";
           throw new Error(
             (payload?.error ||
@@ -683,8 +701,15 @@ export default function CatalogConverter({
           );
         }
 
-        setPreviewData(payload as PreviewResponse);
+        const preview = payload as PreviewResponse;
+        setPreviewData(preview);
+        track("preview_succeeded", {
+          shown: preview.stats.productCount,
+          detected: preview.stats.totalDetected ?? preview.stats.productCount,
+          locked: preview.stats.lockedCount ?? 0,
+        });
       } catch (err) {
+        track("preview_failed", { status: failedStatus });
         setErrorMessage(
           err instanceof Error ? err.message : "An unexpected error occurred."
         );
@@ -765,6 +790,7 @@ export default function CatalogConverter({
   };
 
   const handleReset = () => {
+    preparedUploadRef.current = null;
     setSelectedFile(null);
     setPreviewData(null);
     setUnlockedCatalog(null);
@@ -778,16 +804,20 @@ export default function CatalogConverter({
   };
 
   const triggerFullCatalogUnlock = useCallback(
-    async (checkoutId?: string) => {
+    async (checkoutId: string | undefined, via: UnlockSource) => {
       if (!selectedFile) return;
 
       setIsDownloadingFull(true);
       setErrorMessage(null);
       setExtractionProgress("Preparing PDF pages…");
 
+      let failedStatus = 0;
       try {
-        const { blobs, pageRanges, totalPages } =
-          await prepareFullUploadChunks(selectedFile, 8);
+        const {
+          chunks: { blobs, pageRanges, totalPages },
+          chunkHashes,
+        } = await getPreparedUpload(selectedFile);
+        const chunkManifest = JSON.stringify(chunkHashes);
 
         const chunkExtractions: CatalogExtraction[] = new Array(blobs.length);
         let nextIndex = 0;
@@ -826,6 +856,8 @@ export default function CatalogConverter({
               formData.append("mode", "full");
               formData.append("responseFormat", "json");
               formData.append("markupMultiplier", String(markupMultiplier));
+              formData.append("chunkManifest", chunkManifest);
+              // Legacy fields: only read for checkouts created before chunk manifests
               formData.append("originalFileName", selectedFile.name);
               if (blobs.length > 1) {
                 formData.append("wasClientChunked", "true");
@@ -839,10 +871,15 @@ export default function CatalogConverter({
                 body: formData,
               });
 
-              const payload = await res.json();
-              if (!res.ok) {
+              // Platform errors (e.g. a 504 timeout) return HTML, not JSON
+              const payload = await res.json().catch(() => null);
+              if (!res.ok || !payload) {
+                failedStatus = res.status;
                 throw new Error(
-                  payload?.error || "Failed to extract full catalog data."
+                  payload?.error ||
+                    (res.status === 504
+                      ? "This part of the PDF took too long to process. Please try again."
+                      : "Failed to extract full catalog data.")
                 );
               }
 
@@ -876,6 +913,12 @@ export default function CatalogConverter({
         setRecoveryCodeInput("");
         setIsCheckoutModalOpen(false);
 
+        track("unlock_succeeded", {
+          via,
+          products: editableCatalog.products.length,
+          chunks: blobs.length,
+        });
+
         // Immediately trigger first CSV download so user gets their file right away
         exportCatalogToCsvFile(
           editableCatalog,
@@ -883,6 +926,7 @@ export default function CatalogConverter({
           selectedFile.name
         );
       } catch (err) {
+        track("unlock_failed", { via, status: failedStatus });
         setIsCheckoutModalOpen(false);
         setErrorMessage(
           err instanceof Error
@@ -894,14 +938,20 @@ export default function CatalogConverter({
         setExtractionProgress(null);
       }
     },
-    [exportCatalogToCsvFile, exportPlatform, markupMultiplier, selectedFile]
+    [
+      exportCatalogToCsvFile,
+      exportPlatform,
+      getPreparedUpload,
+      markupMultiplier,
+      selectedFile,
+    ]
   );
 
   const handleDownloadCtaClick = async () => {
     if (!selectedFile) return;
 
     if (!isPaymentLive && bypassPaymentForTest) {
-      void triggerFullCatalogUnlock();
+      void triggerFullCatalogUnlock(undefined, "test");
       return;
     }
 
@@ -915,19 +965,21 @@ export default function CatalogConverter({
     track("checkout_opened");
 
     try {
-      const fileHash = await computeFileSha256Hex(selectedFile);
+      const { chunkHashes } = await getPreparedUpload(selectedFile);
+      const fileHash = await sha256Hex(await selectedFile.arrayBuffer());
       const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           fileName: selectedFile.name,
           fileHash,
+          chunkHashes,
         }),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => null);
 
-      if (!res.ok) {
+      if (!res.ok || !data) {
         throw new Error(data?.error || "Could not open checkout.");
       }
 
@@ -945,10 +997,12 @@ export default function CatalogConverter({
       checkout.addEventListener("success", () => {
         if (triggered) return;
         triggered = true;
+        track("checkout_paid");
         checkout.close();
-        void triggerFullCatalogUnlock(String(data.checkoutId));
+        void triggerFullCatalogUnlock(String(data.checkoutId), "checkout");
       });
     } catch (err) {
+      track("checkout_failed");
       setErrorMessage(
         err instanceof Error
           ? err.message
@@ -2153,7 +2207,8 @@ export default function CatalogConverter({
                           disabled={!recoveryCodeInput.trim()}
                           onClick={() =>
                             void triggerFullCatalogUnlock(
-                              recoveryCodeInput.trim()
+                              recoveryCodeInput.trim(),
+                              "recovery"
                             )
                           }
                           className="rounded bg-[#1A4735] px-3 py-1.5 text-xs font-semibold text-[#FFFDF9] hover:bg-[#143729] disabled:opacity-50"
@@ -2248,7 +2303,7 @@ export default function CatalogConverter({
               <button
                 type="button"
                 disabled={isDownloadingFull}
-                onClick={() => void triggerFullCatalogUnlock()}
+                onClick={() => void triggerFullCatalogUnlock(undefined, "test")}
                 className="inline-flex flex-[2] items-center justify-center gap-2 rounded-md bg-[#1A4735] px-4 py-2.5 text-xs font-semibold text-[#FFFDF9] transition hover:bg-[#143729] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {isDownloadingFull ? (

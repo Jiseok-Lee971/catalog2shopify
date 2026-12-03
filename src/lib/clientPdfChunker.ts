@@ -13,7 +13,10 @@ async function extractPageRangeBytes(
   srcDoc: PDFDocument,
   pageIndices: number[]
 ): Promise<Uint8Array> {
-  const subDoc = await PDFDocument.create();
+  // updateMetadata: false keeps output byte-identical across runs (no
+  // creation/modification timestamps). Paid unlocks are bound to these chunk
+  // hashes, so a recovery re-upload must reproduce exactly the same bytes.
+  const subDoc = await PDFDocument.create({ updateMetadata: false });
   const copied = await subDoc.copyPages(srcDoc, pageIndices);
   copied.forEach((p) => subDoc.addPage(p));
   return await subDoc.save();

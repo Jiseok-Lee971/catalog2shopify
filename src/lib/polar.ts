@@ -1,3 +1,5 @@
+import { computeChunkManifestDigest } from "./unlockBinding";
+
 const POLAR_PROD_BASE = "https://api.polar.sh/v1";
 const POLAR_SANDBOX_BASE = "https://sandbox-api.polar.sh/v1";
 
@@ -17,11 +19,13 @@ export interface CreatePolarCheckoutResult {
 }
 
 /**
- * Creates a Polar embedded checkout session bound to the specific PDF's fingerprint.
+ * Creates a Polar embedded checkout session bound to the exact upload chunks
+ * of one PDF (see unlockBinding.ts).
  */
 export async function createPolarCheckout(params: {
   fileName?: string;
   fileHash?: string;
+  chunkHashes: string[];
   embedOrigin?: string;
 }): Promise<CreatePolarCheckoutResult> {
   const accessToken = process.env.POLAR_ACCESS_TOKEN;
@@ -31,9 +35,12 @@ export async function createPolarCheckout(params: {
     throw new Error("Polar environment variables are not configured.");
   }
 
-  const metadata: Record<string, string> = {
+  const metadata: Record<string, string | number> = {
     file_name: (params.fileName || "catalog.pdf").slice(0, 120),
+    chunk_manifest: await computeChunkManifestDigest(params.chunkHashes),
+    chunk_count: params.chunkHashes.length,
   };
+  // Original file hash is kept for support lookups only; it is not used for verification.
   if (params.fileHash && /^[a-f0-9]{64}$/i.test(params.fileHash)) {
     metadata.file_hash = params.fileHash.toLowerCase();
   }
@@ -81,17 +88,22 @@ export interface VerifyCheckoutResult {
   reason?: string;
 }
 
+export interface UnlockBinding {
+  /** SHA-256 of the chunk bytes the server actually received. */
+  chunkSha256: string;
+  /** Client-declared chunk hash list; must match the digest stored at checkout. */
+  chunkManifest: string[] | null;
+  /** Only consulted for checkouts created before chunk manifests existed. */
+  legacy: { wasClientChunked: boolean; originalFileName?: string };
+}
+
 /**
  * Verifies a Polar checkout session server-side AND ensures the receipt belongs
  * to the exact same PDF file (preventing receipt reuse across different files).
  */
 export async function verifyPolarCheckout(
   checkoutId: string,
-  expectedFile?: {
-    serverChunkSha256?: string;
-    wasClientChunked?: boolean;
-    originalFileName?: string;
-  }
+  binding: UnlockBinding
 ): Promise<VerifyCheckoutResult> {
   const accessToken = process.env.POLAR_ACCESS_TOKEN;
   const productId = process.env.POLAR_PRODUCT_ID;
@@ -171,37 +183,45 @@ export async function verifyPolarCheckout(
     }
 
     // Verify file binding so a receipt for File A cannot unlock File B
+    const recordedManifest: unknown = checkout?.metadata?.chunk_manifest;
     const recordedHash: string | undefined = checkout?.metadata?.file_hash;
     const recordedName: string | undefined = checkout?.metadata?.file_name;
+    const wrongFile: VerifyCheckoutResult = {
+      valid: false,
+      reason: `This payment belongs to '${
+        recordedName || "another file"
+      }' and cannot unlock a different PDF. Please re-upload the exact same file you paid for.`,
+    };
 
-    if (expectedFile) {
+    if (typeof recordedManifest === "string") {
+      if (!binding.chunkManifest) return wrongFile;
+      const digest = await computeChunkManifestDigest(binding.chunkManifest);
       if (
-        !expectedFile.wasClientChunked &&
-        recordedHash &&
-        expectedFile.serverChunkSha256 &&
-        recordedHash.toLowerCase() !==
-          expectedFile.serverChunkSha256.toLowerCase()
+        digest !== recordedManifest.toLowerCase() ||
+        !binding.chunkManifest.includes(binding.chunkSha256.toLowerCase())
       ) {
-        return {
-          valid: false,
-          reason: `This recovery ID belongs to '${
-            recordedName || "another file"
-          }' and cannot be used to unlock a different PDF.`,
-        };
+        return wrongFile;
       }
+      return { valid: true };
+    }
 
-      if (
-        expectedFile.wasClientChunked &&
-        recordedName &&
-        expectedFile.originalFileName &&
-        recordedName.trim().toLowerCase() !==
-          expectedFile.originalFileName.slice(0, 120).trim().toLowerCase()
-      ) {
-        return {
-          valid: false,
-          reason: `This recovery ID belongs to '${recordedName}' and cannot be used to unlock a different PDF.`,
-        };
-      }
+    // Legacy checkouts (created before chunk manifests) — all expire within
+    // 24h of this deploy, after which this branch is unreachable.
+    if (
+      !binding.legacy.wasClientChunked &&
+      recordedHash &&
+      recordedHash.toLowerCase() !== binding.chunkSha256.toLowerCase()
+    ) {
+      return wrongFile;
+    }
+    if (
+      binding.legacy.wasClientChunked &&
+      recordedName &&
+      binding.legacy.originalFileName &&
+      recordedName.trim().toLowerCase() !==
+        binding.legacy.originalFileName.slice(0, 120).trim().toLowerCase()
+    ) {
+      return wrongFile;
     }
 
     return { valid: true };

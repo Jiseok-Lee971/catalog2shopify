@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { generateObject } from "ai";
 import { google } from "@ai-sdk/google";
 import {
@@ -11,6 +11,13 @@ import { convertToShopifyCsv } from "@/lib/toShopifyCsv";
 import { sliceFirstPages, splitPdfIntoChunks } from "@/lib/splitPdf";
 import { mergeCatalogExtractions } from "@/lib/mergeCatalogs";
 import { isPolarConfigured, verifyPolarCheckout } from "@/lib/polar";
+import {
+  checkRateLimits,
+  getClientIp,
+  type RateLimitRule,
+} from "@/lib/rateLimit";
+import { countEvent } from "@/lib/metrics";
+import { parseChunkManifest } from "@/lib/unlockBinding";
 
 export const maxDuration = 60;
 
@@ -18,6 +25,39 @@ export const maxDuration = 60;
 const MAX_SINGLE_REQUEST_BYTES = Math.floor(4.3 * 1024 * 1024);
 const PAGES_PER_CHUNK = 10;
 const MAX_CONCURRENCY = 4;
+
+// Every preview is a free Gemini call, so cap it per IP and globally per day
+// (the global cap is a cost circuit breaker; override with PREVIEW_DAILY_CAP).
+const PREVIEW_DAILY_CAP = Number(process.env.PREVIEW_DAILY_CAP) || 2000;
+
+function previewRateRules(ip: string): RateLimitRule[] {
+  return [
+    { key: `preview:ip:${ip}`, limit: 12, windowSec: 10 * 60 },
+    { key: `preview:ip-day:${ip}`, limit: 40, windowSec: 24 * 60 * 60 },
+    {
+      key: "preview:global-day",
+      limit: PREVIEW_DAILY_CAP,
+      windowSec: 24 * 60 * 60,
+    },
+  ];
+}
+
+// Full mode is paid, but one checkout is reusable for 24h, so bound replays too.
+// A 25MB PDF splits into at most 64 chunk requests.
+const FULL_IP_RULE = { limit: 150, windowSec: 10 * 60 };
+const FULL_CHECKOUT_RULE = { limit: 300, windowSec: 24 * 60 * 60 };
+
+function tooManyRequests(retryAfterSec: number) {
+  const minutes = Math.max(1, Math.ceil(retryAfterSec / 60));
+  return NextResponse.json(
+    {
+      error: `Too many requests right now. Please try again in about ${minutes} minute${
+        minutes === 1 ? "" : "s"
+      }.`,
+    },
+    { status: 429, headers: { "Retry-After": String(retryAfterSec) } }
+  );
+}
 
 function sanitizeDownloadFilename(originalName: string): string {
   const base = originalName.replace(/\.pdf$/i, "");
@@ -94,6 +134,7 @@ async function mapWithConcurrency<T, R>(
 }
 
 export async function POST(request: Request) {
+  let mode: ParseMode = "preview";
   try {
     if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
       return NextResponse.json(
@@ -150,8 +191,19 @@ export async function POST(request: Request) {
       );
     }
 
-    const mode: ParseMode = modeEntry === "full" ? "full" : "preview";
+    mode = modeEntry === "full" ? "full" : "preview";
     const responseFormat = responseFormatEntry === "json" ? "json" : "csv";
+
+    const clientIp = getClientIp(request);
+    const ipLimit = await checkRateLimits(
+      mode === "preview"
+        ? previewRateRules(clientIp)
+        : [{ key: `full:ip:${clientIp}`, ...FULL_IP_RULE }]
+    );
+    if (!ipLimit.ok) {
+      after(() => countEvent(`${mode}_rate_limited`));
+      return tooManyRequests(ipLimit.retryAfterSec);
+    }
 
     const parsedMarkup =
       typeof markupEntry === "string" && markupEntry.trim() !== ""
@@ -209,6 +261,10 @@ export async function POST(request: Request) {
         previewSlice.wasTruncated ||
         totalDetected >= 15;
 
+      after(() =>
+        countEvent(totalDetected > 0 ? "preview_ok" : "preview_empty")
+      );
+
       return NextResponse.json({
         currency: extracted.currency || "USD",
         products: previewProducts,
@@ -234,20 +290,24 @@ export async function POST(request: Request) {
         );
       }
 
-      const serverChunkSha256 = crypto
+      const chunkSha256 = crypto
         .createHash("sha256")
         .update(pdfBytes)
         .digest("hex");
 
       const verification = await verifyPolarCheckout(checkoutIdEntry, {
-        serverChunkSha256,
-        wasClientChunked: wasClientChunkedEntry === "true",
-        originalFileName:
-          typeof originalFileNameEntry === "string"
-            ? originalFileNameEntry
-            : fileEntry.name,
+        chunkSha256,
+        chunkManifest: parseChunkManifest(formData.get("chunkManifest")),
+        legacy: {
+          wasClientChunked: wasClientChunkedEntry === "true",
+          originalFileName:
+            typeof originalFileNameEntry === "string"
+              ? originalFileNameEntry
+              : fileEntry.name,
+        },
       });
       if (!verification.valid) {
+        after(() => countEvent("full_payment_rejected"));
         return NextResponse.json(
           {
             error:
@@ -255,6 +315,14 @@ export async function POST(request: Request) {
           },
           { status: 402 }
         );
+      }
+
+      const checkoutLimit = await checkRateLimits([
+        { key: `full:checkout:${checkoutIdEntry.trim()}`, ...FULL_CHECKOUT_RULE },
+      ]);
+      if (!checkoutLimit.ok) {
+        after(() => countEvent("full_rate_limited"));
+        return tooManyRequests(checkoutLimit.retryAfterSec);
       }
     }
 
@@ -279,6 +347,8 @@ export async function POST(request: Request) {
       (acc, p) => acc + p.variants.length,
       0
     );
+
+    after(() => countEvent("full_chunk_ok"));
 
     if (responseFormat === "json") {
       return NextResponse.json({
@@ -312,6 +382,7 @@ export async function POST(request: Request) {
     });
   } catch (error: unknown) {
     console.error("[parse-pdf] Extraction error:", error);
+    after(() => countEvent(`${mode}_error`));
 
     const message =
       error instanceof Error
