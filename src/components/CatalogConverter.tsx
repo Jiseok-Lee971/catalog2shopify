@@ -778,7 +778,11 @@ export default function CatalogConverter({
       checkout.addEventListener("success", () => {
         if (triggered) return;
         triggered = true;
-        track("checkout_paid", { value: 5.99, currency: "USD" });
+        track("checkout_paid", {
+          value: 5.99,
+          currency: "USD",
+          transaction_id: String(data.checkoutId),
+        });
         checkout.close();
         void triggerFullCatalogUnlock(String(data.checkoutId), "checkout");
       });

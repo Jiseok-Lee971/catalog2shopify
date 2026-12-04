@@ -15,6 +15,15 @@ export function track(name: string, props?: EventProps): void {
   if (GA_ID) {
     try {
       sendGAEvent("event", name, props ?? {});
+      // GA4's standard purchase event is a key event by default and feeds
+      // the monetization reports, so mirror the paid checkout into it.
+      if (name === "checkout_paid") {
+        sendGAEvent("event", "purchase", {
+          value: props?.value ?? 0,
+          currency: props?.currency ?? "USD",
+          transaction_id: props?.transaction_id ?? "",
+        });
+      }
     } catch {
       // Analytics must never break the converter.
     }
