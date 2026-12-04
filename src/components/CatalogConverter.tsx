@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { track } from "@vercel/analytics";
+import { track } from "@/lib/analytics";
 import {
   AlertCircle,
   ArrowRight,
@@ -778,7 +778,7 @@ export default function CatalogConverter({
       checkout.addEventListener("success", () => {
         if (triggered) return;
         triggered = true;
-        track("checkout_paid");
+        track("checkout_paid", { value: 5.99, currency: "USD" });
         checkout.close();
         void triggerFullCatalogUnlock(String(data.checkoutId), "checkout");
       });
