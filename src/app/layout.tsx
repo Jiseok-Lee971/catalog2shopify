@@ -1,19 +1,28 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import { IBM_Plex_Mono, IBM_Plex_Sans, IBM_Plex_Serif } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { GoogleAnalytics } from "@next/third-parties/google";
 import { GA_ID } from "@/lib/analytics";
 import "./globals.css";
 
-const inter = Inter({
+const plexSans = IBM_Plex_Sans({
   subsets: ["latin"],
-  variable: "--font-inter",
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-plex-sans",
   display: "swap",
 });
 
-const jetbrainsMono = JetBrains_Mono({
+const plexSerif = IBM_Plex_Serif({
   subsets: ["latin"],
-  variable: "--font-jetbrains-mono",
+  weight: ["400", "500"],
+  variable: "--font-plex-serif",
+  display: "swap",
+});
+
+const plexMono = IBM_Plex_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-plex-mono",
   display: "swap",
 });
 
@@ -56,9 +65,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${jetbrainsMono.variable}`}
+      className={`${plexSans.variable} ${plexSerif.variable} ${plexMono.variable}`}
     >
-      <body className="min-h-screen bg-[#FBFBFA] text-[#16181A] antialiased selection:bg-[#17483A]/15 selection:text-[#17483A]">
+      <body className="min-h-screen bg-[#FAF8F4] text-[#16181A] antialiased selection:bg-[#17483A]/15 selection:text-[#17483A]">
         {children}
         <Analytics />
       </body>

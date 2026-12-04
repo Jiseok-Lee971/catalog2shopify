@@ -2,35 +2,19 @@ import Link from "next/link";
 import { GUIDES } from "@/lib/guides";
 import { CONTACT_EMAIL } from "@/lib/site";
 
-export function BrandMark({ className = "h-6 w-6" }: { className?: string }) {
+/** Text logo: the serif half is the catalog, the mono half is the file. */
+export function Wordmark({ size = "md" }: { size?: "sm" | "md" }) {
   return (
-    <svg
-      viewBox="0 0 28 28"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      className={className}
-      aria-hidden="true"
+    <span
+      className={`inline-flex items-baseline ${size === "md" ? "text-[19px]" : "text-[16.5px]"}`}
     >
-      <path
-        d="M6.5 3.5H16.5L21.5 8.5V23C21.5 23.83 20.83 24.5 20 24.5H6.5C5.67 24.5 5 23.83 5 23V5C5 4.17 5.67 3.5 6.5 3.5Z"
-        stroke="#17483A"
-        strokeWidth="1.7"
-        strokeLinejoin="round"
-        fill="#FFFFFF"
-      />
-      <path
-        d="M16 3.5V9H21.5"
-        stroke="#17483A"
-        strokeWidth="1.7"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M8.5 13H18M8.5 16.8H18M8.5 20.6H14.5"
-        stroke="#17483A"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-      />
-    </svg>
+      <span className="font-display font-semibold tracking-[-0.01em] text-[#16181A]">
+        Catalog
+      </span>
+      <span className="ml-[1px] font-mono text-[0.86em] font-medium text-[#17483A]">
+        ToCSV
+      </span>
+    </span>
   );
 }
 
@@ -42,7 +26,7 @@ export interface NavLink {
 export const CONTAINER = "mx-auto w-full max-w-[1200px] px-5 sm:px-8 lg:px-10";
 
 const primaryButtonSmall =
-  "inline-flex h-10 items-center whitespace-nowrap rounded-[9px] bg-[#17483A] px-4 text-sm font-semibold text-white transition hover:bg-[#113A2E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#17483A]";
+  "inline-flex h-10 items-center whitespace-nowrap rounded-full bg-[#17483A] px-4 text-sm font-semibold text-white transition hover:bg-[#113A2E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#17483A]";
 
 /**
  * Pages with the converter show no header button: the upload box sits right
@@ -56,13 +40,10 @@ export function SiteHeader({
   showConvertLink?: boolean;
 }) {
   return (
-    <header className="border-b border-[#E6E6E1] bg-[#FBFBFA]">
+    <header className="border-b border-[#E6E6E1] bg-[#FAF8F4]">
       <div className={`${CONTAINER} flex h-[68px] items-center justify-between gap-4`}>
-        <Link href="/" className="flex items-center gap-2.5 text-[#16181A]">
-          <BrandMark className="h-6 w-6" />
-          <span className="text-[17px] font-[650] tracking-[-0.015em]">
-            CatalogToCSV
-          </span>
+        <Link href="/" aria-label="CatalogToCSV home" className="flex items-center">
+          <Wordmark />
         </Link>
 
         <div className="flex items-center gap-7">
@@ -118,11 +99,8 @@ export function SiteFooter() {
         className={`${CONTAINER} flex flex-col justify-between gap-10 pb-12 pt-10 sm:flex-row`}
       >
         <div>
-          <Link href="/" className="inline-flex items-center gap-2 text-[#16181A]">
-            <BrandMark className="h-5 w-5" />
-            <span className="text-[15.5px] font-[650] tracking-[-0.01em]">
-              CatalogToCSV
-            </span>
+          <Link href="/" aria-label="CatalogToCSV home" className="inline-flex items-center">
+            <Wordmark size="sm" />
           </Link>
           <p className="mt-3 text-[13.5px] text-[#5F6468]">
             © {new Date().getFullYear()} CatalogToCSV
@@ -180,7 +158,7 @@ export function SiteFooter() {
 
 /** Shared section heading style. */
 export const SECTION_TITLE =
-  "text-[28px] font-[650] leading-[1.12] tracking-[-0.028em] text-balance text-[#16181A] sm:text-[34px] lg:text-[40px]";
+  "font-display text-[30px] font-normal leading-[1.1] tracking-[-0.018em] text-balance text-[#16181A] sm:text-[38px] lg:text-[46px]";
 
 export const SECTION_LEAD =
   "mt-3.5 max-w-[620px] text-[16.5px] leading-relaxed text-pretty text-[#3D4246]";

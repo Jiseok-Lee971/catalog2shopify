@@ -27,6 +27,7 @@
     "@types/node": "latest",
     "@types/react": "latest",
     "@types/react-dom": "latest",
+    "playwright-core": "1.64.0",
     "tailwindcss": "latest",
     "typescript": "latest"
   }

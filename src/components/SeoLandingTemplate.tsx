@@ -29,7 +29,7 @@ export default function SeoLandingTemplate({
   config: SeoLandingConfig;
 }) {
   return (
-    <div className="min-h-screen bg-[#FBFBFA] text-[#16181A]">
+    <div className="min-h-screen bg-[#FAF8F4] text-[#16181A]">
       <SiteHeader links={NAV_LINKS} />
 
       <main>

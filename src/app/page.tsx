@@ -47,7 +47,7 @@ const SAMPLE_HANDLED = [
 
 export default function HomePage() {
   return (
-    <div className="min-h-screen bg-[#FBFBFA] text-[#16181A]">
+    <div className="min-h-screen bg-[#FAF8F4] text-[#16181A]">
       <SiteHeader links={NAV_LINKS} />
 
       <main>
@@ -74,7 +74,7 @@ export default function HomePage() {
                 href="/sample-wholesale-line-sheet.pdf"
                 target="_blank"
                 rel="noopener"
-                className="inline-flex h-11 shrink-0 items-center gap-2 self-start whitespace-nowrap rounded-[9px] border border-[#D9D9D3] bg-white px-4 text-[14.5px] font-semibold text-[#16181A] transition hover:border-[#16181A] md:self-auto"
+                className="inline-flex h-11 shrink-0 items-center gap-2 self-start whitespace-nowrap rounded-full border border-[#D9D9D3] bg-white px-4 text-[14.5px] font-semibold text-[#16181A] transition hover:border-[#16181A] md:self-auto"
               >
                 Open the sample PDF
                 <svg

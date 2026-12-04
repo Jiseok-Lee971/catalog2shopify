@@ -8,7 +8,7 @@ import { GUIDES, guideUrl, type GuideMeta } from "@/lib/guides";
 const PROSE = [
   "text-[16px] leading-[1.75] text-[#3D4246]",
   "[&_p]:mt-5",
-  "[&_h2]:mt-12 [&_h2]:text-[24px] [&_h2]:font-[650] [&_h2]:leading-[1.25] [&_h2]:tracking-[-0.02em] [&_h2]:text-[#16181A]",
+  "[&_h2]:mt-12 [&_h2]:font-display [&_h2]:text-[26px] [&_h2]:font-medium [&_h2]:leading-[1.25] [&_h2]:tracking-[-0.01em] [&_h2]:text-[#16181A]",
   "[&_h3]:mt-8 [&_h3]:text-[18px] [&_h3]:font-semibold [&_h3]:text-[#16181A]",
   "[&_ul]:mt-4 [&_ul]:list-disc [&_ul]:space-y-2 [&_ul]:pl-6",
   "[&_ol]:mt-4 [&_ol]:list-decimal [&_ol]:space-y-2 [&_ol]:pl-6",
@@ -85,13 +85,13 @@ export default function GuideLayout({
   const related = GUIDES.filter((g) => g.slug !== guide.slug);
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#FBFBFA] text-[#16181A]">
+    <div className="flex min-h-screen flex-col bg-[#FAF8F4] text-[#16181A]">
       <SiteHeader showConvertLink />
 
       <main className={`${CONTAINER} flex-1 py-12 sm:py-16`}>
         <article className="mx-auto max-w-[720px]">
           <p className="text-[14px] font-semibold text-[#17483A]">Guide</p>
-          <h1 className="mt-2 text-[32px] font-[650] leading-[1.12] tracking-[-0.03em] text-balance sm:text-[40px]">
+          <h1 className="font-display mt-2 text-[34px] font-normal leading-[1.15] tracking-[-0.012em] text-balance sm:text-[40px]">
             {guide.title}
           </h1>
           <p className="mt-4 text-[17px] leading-relaxed text-pretty text-[#3D4246]">
@@ -104,7 +104,7 @@ export default function GuideLayout({
           <div className={`mt-8 border-t border-[#E6E6E1] pt-3 ${PROSE}`}>{children}</div>
 
           <aside className="mt-14 rounded-[16px] bg-[#123A2F] p-7 text-white sm:p-9">
-            <h2 className="text-[22px] font-[650] leading-tight tracking-[-0.02em]">
+            <h2 className="font-display text-[24px] font-normal leading-tight tracking-[-0.01em]">
               Skip the retyping
             </h2>
             <p className="mt-2.5 text-[15.5px] leading-relaxed text-white/80">
@@ -116,7 +116,7 @@ export default function GuideLayout({
             <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
               <Link
                 href="/"
-                className="inline-flex h-11 items-center rounded-[9px] bg-white px-5 text-[15px] font-[650] text-[#123A2F] transition hover:bg-[#EEF4F1]"
+                className="inline-flex h-11 items-center rounded-full bg-white px-5 text-[15px] font-semibold text-[#123A2F] transition hover:bg-[#EEF4F1]"
               >
                 Convert a PDF
               </Link>

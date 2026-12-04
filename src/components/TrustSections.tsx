@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import {
   OpenPickerButton,
   TrySampleButton,
@@ -91,38 +90,19 @@ function MinusIcon({ className = "h-3.5 w-3.5" }: { className?: string }) {
   );
 }
 
-function LineIcon({ children }: { children: ReactNode }) {
-  return (
-    <span className="flex h-10 w-10 items-center justify-center rounded-[10px] border border-[#E3E3DD] bg-white text-[#17483A]">
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={1.8}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-        className="h-[19px] w-[19px]"
-      >
-        {children}
-      </svg>
-    </span>
-  );
-}
-
 /* ---------- How it works ---------- */
 
 const STEPS = [
   {
-    title: "Upload your supplier PDF",
+    title: "Upload the PDF",
     body: "Line sheets, price lists, lookbooks or invoices, up to 25 MB. No account needed.",
   },
   {
-    title: "Review products and prices",
+    title: "Check the products",
     body: "See up to 5 products free. After paying, fix any title, SKU, option or price in the editor.",
   },
   {
-    title: "Download and import to Shopify",
+    title: "Import to Shopify",
     body: "Upload the CSV under Products → Import. Every product arrives as Draft.",
   },
 ];
@@ -130,18 +110,19 @@ const STEPS = [
 export function HowItWorks() {
   return (
     <section id="how" className={SECTION_PAD}>
-      <div className={CONTAINER}>
-        <h2 className={SECTION_TITLE}>How it works</h2>
-        <ol className="mt-10 grid gap-x-9 gap-y-8 md:grid-cols-3">
-          {STEPS.map((step, i) => (
-            <li key={step.title} className="border-t border-[#D9D9D3] pt-5">
-              <span className="font-mono text-[13px] font-medium text-[#17483A]">
-                {String(i + 1).padStart(2, "0")}
-              </span>
-              <h3 className="mt-3 text-[19px] font-semibold tracking-[-0.012em] text-[#16181A]">
-                {step.title}
-              </h3>
-              <p className="mt-2 text-[15px] leading-relaxed text-pretty text-[#5F6468]">
+      <div className={`${CONTAINER} grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16`}>
+        <div>
+          <h2 className={SECTION_TITLE}>How it works</h2>
+          <p className={SECTION_LEAD}>
+            No account and no app to install. Nothing touches your store until
+            you import the file yourself.
+          </p>
+        </div>
+        <ol className="divide-y divide-[#E6E6E1] border-y border-[#E6E6E1]">
+          {STEPS.map((step) => (
+            <li key={step.title} className="py-6 sm:grid sm:grid-cols-[200px_1fr] sm:gap-8">
+              <h3 className="text-[17px] font-semibold text-[#16181A]">{step.title}</h3>
+              <p className="mt-1.5 text-[15.5px] leading-relaxed text-pretty text-[#5F6468] sm:mt-0">
                 {step.body}
               </p>
             </li>
@@ -253,48 +234,73 @@ const PRICE_INCLUDES = [
   "Unlimited Shopify and WooCommerce CSV downloads in the same browser",
 ];
 
-const TRUST_ITEMS: { title: string; body: string; icon: ReactNode }[] = [
+const TRUST_ITEMS: { title: string; body: string }[] = [
   {
-    title: "Free preview first",
+    title: "Free preview first.",
     body: "See up to 5 real products from your own PDF before you pay anything.",
-    icon: (
-      <>
-        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
-        <circle cx="12" cy="12" r="3" />
-      </>
-    ),
   },
   {
-    title: "14-day refund",
+    title: "14-day refund.",
     body: "If extraction fails or the file is unusable, you get your money back.",
-    icon: (
-      <>
-        <path d="M3 12a9 9 0 1 0 3-6.7" />
-        <path d="M3 4v5h5" />
-      </>
-    ),
   },
   {
-    title: "Not stored",
+    title: "Not stored.",
     body: "Files are processed in memory, never saved on our servers, and sent to Google's Gemini API only for extraction.",
-    icon: (
-      <>
-        <rect x="4" y="11" width="16" height="10" rx="2" />
-        <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-      </>
-    ),
-  },
-  {
-    title: "A real person",
-    body: "Built and supported by an independent developer. Questions go straight to them.",
-    icon: (
-      <>
-        <circle cx="12" cy="8" r="4" />
-        <path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" />
-      </>
-    ),
   },
 ];
+
+/**
+ * The person behind the product. Shows initials until a real photo is added:
+ * pass `photoSrc` (e.g. "/founder.jpg") to swap the monogram for it.
+ */
+export function FounderNote({ photoSrc }: { photoSrc?: string }) {
+  return (
+    <figure className="rounded-2xl border border-[#E3E3DD] bg-[#F6F6F3] p-6 sm:p-7">
+      <blockquote className="text-[16px] leading-[1.7] text-pretty text-[#3D4246]">
+        <p>
+          I build and run CatalogToCSV on my own. It exists because turning a
+          supplier PDF into a Shopify import usually means retyping every SKU,
+          size and price by hand.
+        </p>
+        <p className="mt-3">
+          If a PDF doesn&apos;t convert well, send it to me and I&apos;ll look at
+          it myself.
+        </p>
+      </blockquote>
+      <figcaption className="mt-5 flex items-center gap-3.5">
+        {photoSrc ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={photoSrc}
+            alt="JSLEE"
+            width={44}
+            height={44}
+            className="h-11 w-11 rounded-full object-cover"
+          />
+        ) : (
+          <span
+            aria-hidden="true"
+            className="font-display flex h-11 w-11 items-center justify-center rounded-full bg-[#17483A] text-[15px] font-semibold tracking-[0.02em] text-white"
+          >
+            JS
+          </span>
+        )}
+        <span className="text-[14.5px] leading-snug">
+          <span className="block font-semibold text-[#16181A]">JSLEE</span>
+          <span className="block text-[#5F6468]">
+            Maker of CatalogToCSV ·{" "}
+            <a
+              href={`mailto:${CONTACT_EMAIL}`}
+              className="font-medium text-[#17483A] underline decoration-[#17483A]/35 underline-offset-[3px] hover:decoration-[#17483A]"
+            >
+              {CONTACT_EMAIL}
+            </a>
+          </span>
+        </span>
+      </figcaption>
+    </figure>
+  );
+}
 
 export function PricingSection() {
   return (
@@ -308,7 +314,7 @@ export function PricingSection() {
           <div className="w-full max-w-[440px] shrink-0 rounded-2xl border border-[#DADBD5] bg-white p-6 shadow-[0_1px_2px_rgba(16,24,20,0.04),0_18px_40px_-28px_rgba(16,24,20,0.28)] sm:p-[34px]">
             <p className="text-sm font-semibold text-[#17483A]">One PDF, one price</p>
             <p className="mt-3.5 flex items-baseline gap-2.5">
-              <span className="text-[56px] font-[650] leading-none tracking-[-0.04em] text-[#16181A] tabular-nums">
+              <span className="text-[56px] font-semibold leading-none tracking-[-0.04em] text-[#16181A] tabular-nums">
                 $5.99
               </span>
               <span className="text-[15px] text-[#5F6468]">per file</span>
@@ -330,29 +336,17 @@ export function PricingSection() {
           </div>
 
           <div className="min-w-0 flex-1">
-            <div className="grid gap-x-10 gap-y-8 sm:grid-cols-2">
+            <ul className="space-y-3 text-[15.5px] leading-relaxed text-pretty text-[#5F6468]">
               {TRUST_ITEMS.map((item) => (
-                <div key={item.title}>
-                  <LineIcon>{item.icon}</LineIcon>
-                  <h3 className="mt-4 text-[16.5px] font-semibold text-[#16181A]">
-                    {item.title}
-                  </h3>
-                  <p className="mt-1.5 text-[15px] leading-relaxed text-pretty text-[#5F6468]">
-                    {item.body}
-                  </p>
-                </div>
+                <li key={item.title}>
+                  <strong className="font-semibold text-[#16181A]">{item.title}</strong>{" "}
+                  {item.body}
+                </li>
               ))}
+            </ul>
+            <div className="mt-8">
+              <FounderNote />
             </div>
-            <p className="mt-8 border-t border-[#E6E6E1] pt-5 text-[14.5px] text-[#5F6468]">
-              Questions, or a PDF that didn&apos;t convert well? Email{" "}
-              <a
-                href={`mailto:${CONTACT_EMAIL}`}
-                className="font-semibold text-[#17483A] underline decoration-[#17483A]/35 underline-offset-[3px] hover:decoration-[#17483A]"
-              >
-                {CONTACT_EMAIL}
-              </a>
-              .
-            </p>
           </div>
         </div>
       </div>
@@ -415,7 +409,7 @@ export function ClosingCta() {
       <div className={CONTAINER}>
         <div className="bg-dot-grid-light flex flex-col gap-7 rounded-[20px] bg-[#123A2F] p-8 text-white sm:p-12 lg:flex-row lg:items-center lg:justify-between lg:gap-12 lg:p-16">
           <div className="min-w-0">
-            <h2 className="text-[28px] font-[650] leading-[1.12] tracking-[-0.028em] text-balance sm:text-[34px] lg:text-[40px]">
+            <h2 className="font-display text-[30px] font-normal leading-[1.1] tracking-[-0.018em] text-balance sm:text-[34px] lg:text-[40px]">
               Try it on your own catalog
             </h2>
             <p className="mt-3 text-[16.5px] leading-relaxed text-white/80">
@@ -423,7 +417,7 @@ export function ClosingCta() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-            <OpenPickerButton className="inline-flex h-[52px] items-center rounded-[10px] bg-white px-[26px] text-base font-[650] text-[#123A2F] transition hover:bg-[#EEF4F1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white" />
+            <OpenPickerButton className="inline-flex h-[52px] items-center rounded-full bg-white px-[26px] text-base font-semibold text-[#123A2F] transition hover:bg-[#EEF4F1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white" />
             <TrySampleButton className="inline-flex h-11 items-center text-[15px] font-semibold text-white underline decoration-white/45 underline-offset-4 transition hover:decoration-white" />
           </div>
         </div>

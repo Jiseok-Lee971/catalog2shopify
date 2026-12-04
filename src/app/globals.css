@@ -1,10 +1,12 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI",
+  --font-sans: var(--font-plex-sans), -apple-system, BlinkMacSystemFont, "Segoe UI",
     Roboto, sans-serif;
-  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo,
+  --font-mono: var(--font-plex-mono), ui-monospace, SFMono-Regular, Menlo,
     Monaco, Consolas, monospace;
+  /* Headings: a serif so the page reads like a print catalog, not a template. */
+  --font-display: var(--font-plex-serif), Georgia, serif;
   /* Serif kept only for the excerpt of a supplier's PDF; system faces, no download. */
   --font-document: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia,
     serif;
@@ -15,10 +17,9 @@ html {
 }
 
 body {
-  background-color: #fbfbfa;
+  background-color: #faf8f4;
   color: #16181a;
   font-family: var(--font-sans);
-  font-feature-settings: "cv11", "ss01";
   -webkit-font-smoothing: antialiased;
 }
 

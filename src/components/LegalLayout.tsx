@@ -17,13 +17,13 @@ export default function LegalLayout({
   children,
 }: LegalLayoutProps) {
   return (
-    <div className="flex min-h-screen flex-col bg-[#FBFBFA] text-[#16181A]">
+    <div className="flex min-h-screen flex-col bg-[#FAF8F4] text-[#16181A]">
       <SiteHeader showConvertLink />
 
       <main className={`${CONTAINER} flex-1 py-12 sm:py-16`}>
         <article className="mx-auto max-w-[760px]">
           <p className="text-[14px] font-semibold text-[#17483A]">{eyebrow}</p>
-          <h1 className="mt-2 text-[32px] font-[650] leading-[1.1] tracking-[-0.03em] sm:text-[40px]">
+          <h1 className="font-display mt-2 text-[34px] font-normal leading-[1.15] tracking-[-0.012em] sm:text-[40px]">
             {title}
           </h1>
           <p className="mt-3 text-[13.5px] text-[#5F6468]">

@@ -58,7 +58,7 @@ export default function SampleRunDemo() {
           Opening order minimum $300.00. Free freight on orders over $1,000.
           Net 30 for approved accounts.
         </p>
-        <p className="mt-4 text-[11.5px] font-[650] uppercase tracking-[0.08em] text-[#3D4246]">
+        <p className="mt-4 text-[11.5px] font-semibold uppercase tracking-[0.08em] text-[#3D4246]">
           Artisan Coffee Collection
         </p>
         <Image

@@ -20,7 +20,7 @@ import {
   Upload,
   X,
 } from "lucide-react";
-import SampleRunDemo from "@/components/SampleRunDemo";
+import HeroDemo from "@/components/HeroDemo";
 import {
   OPEN_PICKER_EVENT,
   TRY_SAMPLE_EVENT,
@@ -157,8 +157,8 @@ export default function CatalogConverter({
   isPaymentLive = false,
   defaultPlatform = "shopify",
   heroEyebrow = "For Shopify and WooCommerce stores",
-  heroTitle = "Turn wholesale PDFs into Shopify-ready CSVs.",
-  heroSubtitle = "Group variants, keep SKUs intact, and preview up to 5 products free.",
+  heroTitle = "Your supplier sent a PDF. Shopify wants a CSV.",
+  heroSubtitle = "Upload a line sheet or price list. Get Shopify import rows with variants grouped and SKUs copied exactly as printed.",
 }: CatalogConverterProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -1056,23 +1056,29 @@ export default function CatalogConverter({
         }}
       />
 
-      {/* Hero: headline, dropzone and price on the left, a real sample run on the right */}
-      <section
-        id="convert"
-        className="flex flex-col gap-11 lg:flex-row lg:items-center lg:gap-16"
-      >
-        <div className="w-full max-w-[540px] lg:w-[42%] lg:shrink-0">
-          <p className="text-[14.5px] font-semibold text-[#17483A]">
+      {/* Hero: centered headline and dropzone, then a large recording of a real run */}
+      <section id="convert">
+        <div className="mx-auto max-w-[920px] text-center">
+          <p className="text-[14.5px] font-medium tracking-[0.01em] text-[#17483A]">
             {heroEyebrow}
           </p>
-          <h1 className="mt-4 text-[40px] font-[650] leading-[1.05] tracking-[-0.035em] text-balance text-[#16181A] sm:text-[52px] lg:text-[50px] xl:text-[57px]">
+          <h1 className="font-display mt-5 text-[42px] font-normal leading-[1.04] tracking-[-0.022em] text-balance text-[#16181A] sm:text-[60px] lg:text-[72px]">
             {/* Non-breaking hyphens keep words like "Shopify-ready" on one line */}
-            {heroTitle.replace(/-/g, NON_BREAKING_HYPHEN)}
+            {/* One sentence per line when the title has two */}
+            {heroTitle
+              .replace(/-/g, NON_BREAKING_HYPHEN)
+              .split(/(?<=\.)\s+/)
+              .map((sentence) => (
+                <span key={sentence} className="block">
+                  {sentence}
+                </span>
+              ))}
           </h1>
 
-          <p className="mt-5 max-w-[460px] text-[17px] leading-[1.55] text-pretty text-[#3D4246] sm:text-[19px]">
+          <p className="mx-auto mt-6 max-w-[600px] text-[17px] leading-[1.6] text-pretty text-[#3D4246] sm:text-[19px]">
             {heroSubtitle}
           </p>
+        </div>
 
           {/* Dropzone: the whole box opens the picker */}
           <div
@@ -1095,7 +1101,7 @@ export default function CatalogConverter({
                 }
               }
             }}
-            className={`group mt-9 flex cursor-pointer flex-col items-center justify-center gap-3.5 rounded-[14px] border-[1.5px] border-dashed bg-white px-6 pb-[26px] pt-[30px] text-center transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#17483A] ${
+            className={`group mx-auto mt-10 flex w-full max-w-[560px] cursor-pointer flex-col items-center justify-center gap-3.5 rounded-[20px] border-[1.5px] border-dashed bg-white/70 px-6 pb-[26px] pt-[30px] text-center transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#17483A] ${
               isDragging
                 ? "border-[#17483A] bg-[#F3F7F5]"
                 : "border-[#CDCEC7] hover:border-[#17483A]/60"
@@ -1143,12 +1149,12 @@ export default function CatalogConverter({
               </div>
             ) : (
               <>
-                <span className="inline-flex h-[52px] items-center justify-center gap-2.5 rounded-[10px] bg-[#17483A] px-7 text-base font-semibold text-white shadow-[0_1px_2px_rgba(16,24,20,0.14),inset_0_1px_0_rgba(255,255,255,0.14)] transition group-hover:bg-[#113A2E]">
+                <span className="inline-flex h-[52px] items-center justify-center gap-2.5 rounded-full bg-[#17483A] px-8 text-base font-semibold text-white shadow-[0_1px_2px_rgba(16,24,20,0.14),inset_0_1px_0_rgba(255,255,255,0.14)] transition group-hover:bg-[#113A2E]">
                   <Upload className="h-[18px] w-[18px]" aria-hidden="true" />
                   Choose a PDF
                 </span>
                 <p className="text-sm text-[#5F6468]">
-                  or drop it here. Any supplier PDF up to 25 MB.
+                  or drop it here. See up to 5 products free, any PDF up to 25 MB.
                 </p>
               </>
             )}
@@ -1178,30 +1184,24 @@ export default function CatalogConverter({
           )}
 
           {/* Price line + pricing rules toggle */}
-          <div className="mt-7 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-t border-[#E6E6E1] pt-5">
-            <div>
-              <p className="text-[15px] text-[#3D4246]">
-                <span className="text-[22px] font-[650] tracking-[-0.02em] text-[#16181A] tabular-nums">
-                  $5.99
-                </span>{" "}
-                per file, no subscription
-              </p>
-              <p className="mt-1 text-[13.5px] text-[#5F6468]">
-                Full refund within 14 days if extraction fails.{" "}
-                <a
-                  href="/refund"
-                  className="underline decoration-[#5F6468]/30 underline-offset-[3px] hover:text-[#16181A]"
-                >
-                  Refund policy
-                </a>
-              </p>
-            </div>
-
+          <div className="mx-auto mt-5 flex max-w-[560px] flex-wrap items-center justify-center gap-x-3 gap-y-2 text-[13.5px] text-[#5F6468]">
+            <span>
+              <span className="font-semibold text-[#16181A] tabular-nums">$5.99</span> per
+              file, no subscription
+            </span>
+            <span aria-hidden="true" className="hidden text-[#C9CAC3] sm:inline">·</span>
+            <a
+              href="/refund"
+              className="underline decoration-[#5F6468]/30 underline-offset-[3px] hover:text-[#16181A]"
+            >
+              14-day refund
+            </a>
+            <span aria-hidden="true" className="hidden text-[#C9CAC3] sm:inline">·</span>
             <button
               type="button"
               onClick={() => setShowMarkupControls((prev) => !prev)}
               aria-expanded={showMarkupControls}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#E0E0DA] bg-white px-3 text-[12.5px] font-medium text-[#474C50] transition hover:border-[#17483A] hover:text-[#17483A]"
+              className="inline-flex items-center gap-1.5 font-medium text-[#474C50] underline decoration-[#5F6468]/30 underline-offset-[3px] transition hover:text-[#17483A]"
             >
               <SlidersHorizontal className="h-3.5 w-3.5" />
               Pricing rules: {markupMultiplier.toFixed(2).replace(/\.00$/, ".0")}x,{" "}
@@ -1211,13 +1211,15 @@ export default function CatalogConverter({
 
           {/* Collapsible Merchandising Rules */}
           {showMarkupControls && (
-            <div className="mt-3">{renderMerchandisingControls()}</div>
+            <div className="mx-auto mt-4 max-w-[640px] text-left">{renderMerchandisingControls()}</div>
           )}
-        </div>
 
-        <div className="min-w-0 flex-1">
-          <SampleRunDemo />
-        </div>
+        {/* Once a file is in, the demo has done its job: results sit right under the dropzone */}
+        {!selectedFile && !previewData && !unlockedCatalog && (
+          <div className="mt-14 sm:mt-16">
+            <HeroDemo />
+          </div>
+        )}
       </section>
 
       {/* Error Banner */}
@@ -1924,7 +1926,7 @@ export default function CatalogConverter({
             )}
 
             {/* Blurred Continuation + Unlock Card */}
-            <div className="relative border-t border-[#E6E6E1] bg-[#FBFBFA]">
+            <div className="relative border-t border-[#E6E6E1] bg-[#FAF8F4]">
               <div
                 aria-hidden="true"
                 className="pointer-events-none select-none divide-y divide-[#E8E8E3] px-6 py-2 opacity-50 blur-[4px]"
@@ -1952,7 +1954,7 @@ export default function CatalogConverter({
                 ))}
               </div>
 
-              <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-t from-[#FBFBFA] via-[#FBFBFA]/90 to-transparent p-4">
+              <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-t from-[#FAF8F4] via-[#FAF8F4]/90 to-transparent p-4">
                 <div className="w-full max-w-lg rounded-xl border border-[#DADBD5] bg-[#FFFFFF] p-6 shadow-md">
                   <div>
                     <p className="text-[13px] font-medium text-[#7E2B27]">
