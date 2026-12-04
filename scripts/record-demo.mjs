@@ -105,7 +105,8 @@ const PAGE_SETUP = (ZOOM_VALUE) => {
 };
 
 const browser = await chromium.launch();
-const context = await browser.newContext({ viewport: VIEWPORT });
+// Reduced motion switches off the page's entrance animations while recording.
+const context = await browser.newContext({ viewport: VIEWPORT, reducedMotion: "reduce" });
 const page = await context.newPage();
 await page.goto(BASE_URL, { waitUntil: "networkidle" });
 await page.evaluate(PAGE_SETUP, ZOOM);

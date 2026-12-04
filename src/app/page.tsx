@@ -1,4 +1,5 @@
 import CatalogConverter from "@/components/CatalogConverter";
+import ScrollReveal from "@/components/ScrollReveal";
 import SampleProducts from "@/components/SampleProducts";
 import {
   CONTAINER,
@@ -49,6 +50,7 @@ export default function HomePage() {
   return (
     <div className="min-h-screen bg-[#FAF8F4] text-[#16181A]">
       <SiteHeader links={NAV_LINKS} />
+      <ScrollReveal />
 
       <main>
         <div className={`${CONTAINER} pb-16 pt-12 sm:pb-20 sm:pt-16 lg:pb-[104px] lg:pt-[88px]`}>
@@ -61,7 +63,7 @@ export default function HomePage() {
           className="border-y border-[#E6E6E1] bg-white py-16 sm:py-20 lg:py-[104px]"
         >
           <div className={CONTAINER}>
-            <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between md:gap-12">
+            <div data-reveal className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between md:gap-12">
               <div className="max-w-[640px]">
                 <h2 className={SECTION_TITLE}>A real run on our sample line sheet</h2>
                 <p className={SECTION_LEAD}>
@@ -93,7 +95,7 @@ export default function HomePage() {
               </a>
             </div>
 
-            <dl className="mt-11 grid grid-cols-2 gap-x-8 lg:grid-cols-4">
+            <dl data-reveal="stagger" className="mt-11 grid grid-cols-2 gap-x-8 lg:grid-cols-4">
               {SAMPLE_STATS.map((stat) => (
                 <div key={stat.label} className="border-t border-[#16181A] pb-2 pt-[18px]">
                   <dt className="text-sm text-[#5F6468]">{stat.label}</dt>
@@ -106,10 +108,10 @@ export default function HomePage() {
 
             <SampleProducts />
 
-            <h3 className="mt-14 text-[15px] font-semibold text-[#16181A]">
+            <h3 data-reveal className="mt-14 text-[15px] font-semibold text-[#16181A]">
               What it handled without being told
             </h3>
-            <ul className="mt-[18px] grid gap-x-9 gap-y-3.5 sm:grid-cols-2 lg:grid-cols-3">
+            <ul data-reveal="stagger" className="mt-[18px] grid gap-x-9 gap-y-3.5 sm:grid-cols-2 lg:grid-cols-3">
               {SAMPLE_HANDLED.map((item) => (
                 <li
                   key={item}

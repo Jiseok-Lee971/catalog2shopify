@@ -1,4 +1,5 @@
 import CatalogConverter from "@/components/CatalogConverter";
+import ScrollReveal from "@/components/ScrollReveal";
 import {
   CONTAINER,
   SECTION_TITLE,
@@ -31,6 +32,7 @@ export default function SeoLandingTemplate({
   return (
     <div className="min-h-screen bg-[#FAF8F4] text-[#16181A]">
       <SiteHeader links={NAV_LINKS} />
+      <ScrollReveal />
 
       <main>
         <div className={`${CONTAINER} pb-16 pt-12 sm:pb-20 sm:pt-16 lg:pb-[104px] lg:pt-[88px]`}>
@@ -51,11 +53,11 @@ export default function SeoLandingTemplate({
             <p className="text-[14.5px] font-semibold text-[#17483A]">
               {config.eyebrow}
             </p>
-            <h2 className={`${SECTION_TITLE} mt-3 max-w-[760px]`}>
+            <h2 data-reveal className={`${SECTION_TITLE} mt-3 max-w-[760px]`}>
               {config.sectionHeading}
             </h2>
 
-            <div className="mt-10 grid gap-x-9 gap-y-8 md:grid-cols-3">
+            <div data-reveal="stagger" className="mt-10 grid gap-x-9 gap-y-8 md:grid-cols-3">
               {config.highlights.map((item) => (
                 <div key={item.title} className="border-t border-[#D9D9D3] pt-5">
                   <h3 className="text-[18px] font-semibold tracking-[-0.012em] text-[#16181A]">

@@ -47,3 +47,50 @@ body {
 [id] {
   scroll-margin-top: 24px;
 }
+
+/* Entrance motion: hero text and boxes rise into place on load, later sections
+   as they scroll into view (ScrollReveal). The fill is "backwards" only, so no
+   transform lingers afterwards to trap fixed-position children. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  .enter,
+  [data-reveal-state="in"]:not([data-reveal="stagger"]),
+  [data-reveal-state="in"][data-reveal="stagger"] > * {
+    animation: rise 0.75s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    animation-delay: var(--enter-delay, 0ms);
+  }
+
+  [data-reveal-state="wait"]:not([data-reveal="stagger"]),
+  [data-reveal-state="wait"][data-reveal="stagger"] > * {
+    opacity: 0;
+  }
+
+  [data-reveal="stagger"] > * {
+    --enter-delay: 0ms;
+  }
+  [data-reveal="stagger"] > :nth-child(2) {
+    --enter-delay: 90ms;
+  }
+  [data-reveal="stagger"] > :nth-child(3) {
+    --enter-delay: 180ms;
+  }
+  [data-reveal="stagger"] > :nth-child(4) {
+    --enter-delay: 270ms;
+  }
+  [data-reveal="stagger"] > :nth-child(5) {
+    --enter-delay: 360ms;
+  }
+  [data-reveal="stagger"] > :nth-child(n + 6) {
+    --enter-delay: 450ms;
+  }
+}

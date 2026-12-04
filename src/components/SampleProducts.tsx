@@ -80,7 +80,7 @@ const PRODUCTS: SampleProduct[] = [
 export default function SampleProducts() {
   return (
     <div className="mt-14">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1.5">
+      <div data-reveal className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1.5">
         <h3 className="text-[19px] font-semibold tracking-[-0.012em] text-[#16181A]">
           Six of the 13 products it found
         </h3>
@@ -89,7 +89,7 @@ export default function SampleProducts() {
         </p>
       </div>
 
-      <ul className="mt-[22px] grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 lg:grid-cols-6">
+      <ul data-reveal="stagger" className="mt-[22px] grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 lg:grid-cols-6">
         {PRODUCTS.map((product) => (
           <li key={product.title} className="flex min-w-0 flex-col">
             <Image
@@ -126,7 +126,7 @@ export default function SampleProducts() {
         ))}
       </ul>
 
-      <p className="mt-6 flex max-w-[760px] items-start gap-2.5 text-sm leading-normal text-[#5F6468]">
+      <p data-reveal className="mt-6 flex max-w-[760px] items-start gap-2.5 text-sm leading-normal text-[#5F6468]">
         <svg
           viewBox="0 0 24 24"
           fill="none"

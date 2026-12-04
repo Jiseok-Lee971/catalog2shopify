@@ -111,14 +111,14 @@ export function HowItWorks() {
   return (
     <section id="how" className={SECTION_PAD}>
       <div className={`${CONTAINER} grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16`}>
-        <div>
+        <div data-reveal>
           <h2 className={SECTION_TITLE}>How it works</h2>
           <p className={SECTION_LEAD}>
             No account and no app to install. Nothing touches your store until
             you import the file yourself.
           </p>
         </div>
-        <ol className="divide-y divide-[#E6E6E1] border-y border-[#E6E6E1]">
+        <ol data-reveal="stagger" className="divide-y divide-[#E6E6E1] border-y border-[#E6E6E1]">
           {STEPS.map((step) => (
             <li key={step.title} className="py-6 sm:grid sm:grid-cols-[200px_1fr] sm:gap-8">
               <h3 className="text-[17px] font-semibold text-[#16181A]">{step.title}</h3>
@@ -172,15 +172,15 @@ export function WhyNotGenericAi() {
   return (
     <section id="compare" className={`${WHITE_BAND} ${SECTION_PAD}`}>
       <div className={CONTAINER}>
-        <h2 className={`${SECTION_TITLE} max-w-[720px]`}>
+        <h2 data-reveal className={`${SECTION_TITLE} max-w-[720px]`}>
           Why not just paste the PDF into a chat tool?
         </h2>
-        <p className={SECTION_LEAD}>
+        <p data-reveal className={SECTION_LEAD}>
           For a one-page list, that can work. For a real catalog, here is where
           the two differ.
         </p>
 
-        <div className="mt-10 overflow-hidden rounded-[14px] border border-[#E3E3DD]">
+        <div data-reveal className="mt-10 overflow-hidden rounded-[14px] border border-[#E3E3DD]">
           <div className="hidden grid-cols-[minmax(140px,1fr)_3fr_3fr] gap-8 bg-[#F6F6F3] px-6 py-3.5 text-[13px] font-semibold text-[#5F6468] md:grid">
             <span />
             <span className="flex items-center gap-2">
@@ -306,12 +306,12 @@ export function PricingSection() {
   return (
     <section id="pricing" className={SECTION_PAD}>
       <div className={CONTAINER}>
-        <h2 className={`${SECTION_TITLE} max-w-[680px]`}>
+        <h2 data-reveal className={`${SECTION_TITLE} max-w-[680px]`}>
           Pay per file, after you&apos;ve seen the result
         </h2>
 
         <div className="mt-10 flex flex-col gap-10 lg:flex-row lg:items-start lg:gap-14">
-          <div className="w-full max-w-[440px] shrink-0 rounded-2xl border border-[#DADBD5] bg-white p-6 shadow-[0_1px_2px_rgba(16,24,20,0.04),0_18px_40px_-28px_rgba(16,24,20,0.28)] sm:p-[34px]">
+          <div data-reveal className="w-full max-w-[440px] shrink-0 rounded-2xl border border-[#DADBD5] bg-white p-6 shadow-[0_1px_2px_rgba(16,24,20,0.04),0_18px_40px_-28px_rgba(16,24,20,0.28)] sm:p-[34px]">
             <p className="text-sm font-semibold text-[#17483A]">One PDF, one price</p>
             <p className="mt-3.5 flex items-baseline gap-2.5">
               <span className="text-[56px] font-semibold leading-none tracking-[-0.04em] text-[#16181A] tabular-nums">
@@ -335,7 +335,7 @@ export function PricingSection() {
             </p>
           </div>
 
-          <div className="min-w-0 flex-1">
+          <div data-reveal className="min-w-0 flex-1">
             <ul className="space-y-3 text-[15.5px] leading-relaxed text-pretty text-[#5F6468]">
               {TRUST_ITEMS.map((item) => (
                 <li key={item.title}>
@@ -372,8 +372,8 @@ export function FaqSection({ faqs }: { faqs: FaqItem[] }) {
   return (
     <section id="faq" className={`${WHITE_BAND} ${SECTION_PAD}`}>
       <div className={CONTAINER}>
-        <h2 className={SECTION_TITLE}>Frequently asked questions</h2>
-        <div className="mt-9 grid gap-x-14 md:grid-cols-2">
+        <h2 data-reveal className={SECTION_TITLE}>Frequently asked questions</h2>
+        <div data-reveal="stagger" className="mt-9 grid gap-x-14 md:grid-cols-2">
           {faqs.map((faq) => (
             <div key={faq.q} className="border-t border-[#E6E6E1] pb-7 pt-[22px]">
               <h3 className="text-[16.5px] font-semibold tracking-[-0.005em] text-[#16181A]">
@@ -407,7 +407,7 @@ export function ClosingCta() {
   return (
     <section className="py-14 sm:py-20 lg:py-24">
       <div className={CONTAINER}>
-        <div className="bg-dot-grid-light flex flex-col gap-7 rounded-[20px] bg-[#123A2F] p-8 text-white sm:p-12 lg:flex-row lg:items-center lg:justify-between lg:gap-12 lg:p-16">
+        <div data-reveal className="bg-dot-grid-light flex flex-col gap-7 rounded-[20px] bg-[#123A2F] p-8 text-white sm:p-12 lg:flex-row lg:items-center lg:justify-between lg:gap-12 lg:p-16">
           <div className="min-w-0">
             <h2 className="font-display text-[30px] font-normal leading-[1.1] tracking-[-0.018em] text-balance sm:text-[34px] lg:text-[40px]">
               Try it on your own catalog

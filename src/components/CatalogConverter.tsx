@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { track } from "@/lib/analytics";
 import {
   AlertCircle,
@@ -152,6 +152,9 @@ function triggerBrowserCsvDownload(csvContent: string, fileName: string) {
   a.remove();
   window.URL.revokeObjectURL(url);
 }
+
+/** Position of a hero element in the load-in sequence. */
+const enterAfter = (ms: number) => ({ "--enter-delay": `${ms}ms` }) as CSSProperties;
 
 export default function CatalogConverter({
   isPaymentLive = false,
@@ -1059,7 +1062,7 @@ export default function CatalogConverter({
       {/* Hero: centered headline and dropzone, then a large recording of a real run */}
       <section id="convert">
         <div className="mx-auto max-w-[920px] text-center">
-          <p className="text-[14.5px] font-medium tracking-[0.01em] text-[#17483A]">
+          <p className="enter text-[14.5px] font-medium tracking-[0.01em] text-[#17483A]">
             {heroEyebrow}
           </p>
           <h1 className="font-display mt-5 text-[42px] font-normal leading-[1.04] tracking-[-0.022em] text-balance text-[#16181A] sm:text-[60px] lg:text-[72px]">
@@ -1068,14 +1071,14 @@ export default function CatalogConverter({
             {heroTitle
               .replace(/-/g, NON_BREAKING_HYPHEN)
               .split(/(?<=\.)\s+/)
-              .map((sentence) => (
-                <span key={sentence} className="block">
+              .map((sentence, i) => (
+                <span key={sentence} className="enter block" style={enterAfter(90 + i * 130)}>
                   {sentence}
                 </span>
               ))}
           </h1>
 
-          <p className="mx-auto mt-6 max-w-[600px] text-[17px] leading-[1.6] text-pretty text-[#3D4246] sm:text-[19px]">
+          <p style={enterAfter(360)} className="enter mx-auto mt-6 max-w-[600px] text-[17px] leading-[1.6] text-pretty text-[#3D4246] sm:text-[19px]">
             {heroSubtitle}
           </p>
         </div>
@@ -1093,6 +1096,7 @@ export default function CatalogConverter({
             role="button"
             tabIndex={0}
             aria-label="Choose a PDF or drop it here"
+            style={enterAfter(480)}
             onKeyDown={(e) => {
               if (e.key === "Enter" || e.key === " ") {
                 e.preventDefault();
@@ -1101,7 +1105,7 @@ export default function CatalogConverter({
                 }
               }
             }}
-            className={`group mx-auto mt-10 flex w-full max-w-[560px] cursor-pointer flex-col items-center justify-center gap-3.5 rounded-[20px] border-[1.5px] border-dashed bg-white/70 px-6 pb-[26px] pt-[30px] text-center transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#17483A] ${
+            className={`enter group mx-auto mt-10 flex w-full max-w-[560px] cursor-pointer flex-col items-center justify-center gap-3.5 rounded-[20px] border-[1.5px] border-dashed bg-white/70 px-6 pb-[26px] pt-[30px] text-center transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#17483A] ${
               isDragging
                 ? "border-[#17483A] bg-[#F3F7F5]"
                 : "border-[#CDCEC7] hover:border-[#17483A]/60"
@@ -1162,7 +1166,7 @@ export default function CatalogConverter({
 
           {/* No PDF at hand: run a real extraction on a fictional sample */}
           {!selectedFile && (
-            <p className="mt-3.5 text-center text-sm text-[#5F6468]">
+            <p style={enterAfter(580)} className="enter mt-3.5 text-center text-sm text-[#5F6468]">
               No PDF handy?{" "}
               <button
                 type="button"
@@ -1184,7 +1188,7 @@ export default function CatalogConverter({
           )}
 
           {/* Price line + pricing rules toggle */}
-          <div className="mx-auto mt-5 flex max-w-[560px] flex-wrap items-center justify-center gap-x-3 gap-y-2 text-[13.5px] text-[#5F6468]">
+          <div style={enterAfter(640)} className="enter mx-auto mt-5 flex max-w-[560px] flex-wrap items-center justify-center gap-x-3 gap-y-2 text-[13.5px] text-[#5F6468]">
             <span>
               <span className="font-semibold text-[#16181A] tabular-nums">$5.99</span> per
               file, no subscription
@@ -1216,7 +1220,7 @@ export default function CatalogConverter({
 
         {/* Once a file is in, the demo has done its job: results sit right under the dropzone */}
         {!selectedFile && !previewData && !unlockedCatalog && (
-          <div className="mt-14 sm:mt-16">
+          <div style={enterAfter(760)} className="enter mt-14 sm:mt-16">
             <HeroDemo />
           </div>
         )}
