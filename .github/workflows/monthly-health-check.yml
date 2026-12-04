@@ -1,0 +1,33 @@
+# Runs scripts/health-check.mjs against the live site on the 1st of every
+# month at 09:00 KST. When it fails, GitHub emails whoever last edited this
+# file's schedule (Settings > Notifications > Actions must allow it).
+name: Monthly health check
+
+on:
+  schedule:
+    - cron: "0 0 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  health-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check the live site
+        run: node scripts/health-check.mjs
+      # GitHub turns off scheduled workflows in a public repo after 60 days
+      # without commits. Re-enabling it each run keeps it alive while the site
+      # is left alone.
+      - name: Keep this schedule enabled
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/monthly-health-check.yml/enable"
