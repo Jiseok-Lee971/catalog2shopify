@@ -44,9 +44,15 @@ import {
   type PreparedFullChunks,
 } from "@/lib/clientPdfChunker";
 import { mergeCatalogExtractions } from "@/lib/mergeCatalogs";
+import {
+  findPendingUnlock,
+  listPendingUnlocks,
+  removePendingUnlock,
+  savePendingUnlock,
+} from "@/lib/pendingUnlock";
 import { sha256Hex } from "@/lib/unlockBinding";
 
-type UnlockSource = "checkout" | "recovery" | "test";
+type UnlockSource = "checkout" | "recovery" | "retry" | "test";
 
 interface PreparedUpload {
   file: File;
@@ -204,6 +210,9 @@ export default function CatalogConverter({
   const [bypassPaymentForTest, setBypassPaymentForTest] = useState(false);
   const [isCheckoutModalOpen, setIsCheckoutModalOpen] = useState(false);
   const [isOpeningCheckout, setIsOpeningCheckout] = useState(false);
+  // The selected file if it was already paid for but not delivered yet
+  const [paidFile, setPaidFile] = useState<File | null>(null);
+  const hasPaidPending = selectedFile !== null && paidFile === selectedFile;
   const [isDownloadingFull, setIsDownloadingFull] = useState(false);
   const [downloadSummary, setDownloadSummary] =
     useState<DownloadSummary | null>(null);
@@ -227,6 +236,24 @@ export default function CatalogConverter({
     },
     []
   );
+
+  // Same PDF chosen again after an interrupted unlock: offer to finish it
+  useEffect(() => {
+    if (!selectedFile || listPendingUnlocks().length === 0) return;
+    let cancelled = false;
+    getPreparedUpload(selectedFile)
+      .then(({ chunkHashes }) => {
+        if (!cancelled && findPendingUnlock(chunkHashes)) {
+          setPaidFile(selectedFile);
+        }
+      })
+      .catch(() => {
+        // An unreadable PDF is reported when the user tries to unlock it
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedFile, getPreparedUpload]);
 
   // Auto-restore unlocked catalog from localStorage on page load / refresh
   useEffect(() => {
@@ -686,6 +713,8 @@ export default function CatalogConverter({
         setUnlockedCatalog(editableCatalog);
         setUnlockedFileName(selectedFile.name);
         setLastCheckoutId(checkoutId || null);
+        if (checkoutId) removePendingUnlock(checkoutId);
+        setPaidFile(null);
         setShowRecoveryInput(false);
         setRecoveryCodeInput("");
         setIsCheckoutModalOpen(false);
@@ -705,11 +734,25 @@ export default function CatalogConverter({
       } catch (err) {
         track("unlock_failed", { via, status: failedStatus });
         setIsCheckoutModalOpen(false);
-        setErrorMessage(
+        const message =
           err instanceof Error
             ? err.message
-            : "An error occurred while unlocking and building your CSV."
+            : "An error occurred while unlocking and building your CSV.";
+        const isPaid = listPendingUnlocks().some(
+          (p) => p.checkoutId === checkoutId
         );
+        if (isPaid && via === "retry" && failedStatus === 402) {
+          // The server refuses this receipt: stop reusing it so a new checkout can open
+          removePendingUnlock(checkoutId!);
+          setPaidFile(null);
+          setErrorMessage(`${message} Recovery ID: ${checkoutId}`);
+        } else if (isPaid) {
+          setErrorMessage(
+            `${message} Your payment is saved in this browser: press the unlock button again to retry at no extra charge. Recovery ID: ${checkoutId}`
+          );
+        } else {
+          setErrorMessage(message);
+        }
       } finally {
         setIsDownloadingFull(false);
         setExtractionProgress(null);
@@ -746,10 +789,18 @@ export default function CatalogConverter({
 
     setIsOpeningCheckout(true);
     setErrorMessage(null);
-    track("checkout_opened");
 
     try {
       const { chunkHashes } = await getPreparedUpload(selectedFile);
+
+      // Already paid for this exact PDF: finish that unlock, never charge twice
+      const pending = findPendingUnlock(chunkHashes);
+      if (pending) {
+        await triggerFullCatalogUnlock(pending.checkoutId, "retry");
+        return;
+      }
+
+      track("checkout_opened");
       const fileHash = await sha256Hex(await selectedFile.arrayBuffer());
       const res = await fetch("/api/checkout", {
         method: "POST",
@@ -781,6 +832,13 @@ export default function CatalogConverter({
       checkout.addEventListener("success", () => {
         if (triggered) return;
         triggered = true;
+        savePendingUnlock({
+          checkoutId: String(data.checkoutId),
+          fileName: selectedFile.name,
+          manifest: chunkHashes.join(","),
+          paidAt: Date.now(),
+        });
+        setPaidFile(selectedFile);
         track("checkout_paid", {
           value: 5.99,
           currency: "USD",
@@ -1737,7 +1795,9 @@ export default function CatalogConverter({
                       <Download className="h-3.5 w-3.5" />
                       {isSampleFile
                         ? "Upload your own PDF"
-                        : "Unlock & Edit Full CSV ($5.99)"}
+                        : hasPaidPending
+                          ? "Finish your paid unlock"
+                          : "Unlock & Edit Full CSV ($5.99)"}
                     </>
                   )}
                 </button>
@@ -1997,7 +2057,9 @@ export default function CatalogConverter({
                         <span>
                           {isSampleFile
                             ? "Try it with your own supplier PDF"
-                            : "Unlock Full Editor & CSV — $5.99 One-Time"}
+                            : hasPaidPending
+                              ? "Finish your paid unlock (no new charge)"
+                              : "Unlock Full Editor & CSV — $5.99 One-Time"}
                         </span>
                         <ArrowRight className="h-4 w-4" />
                       </>
