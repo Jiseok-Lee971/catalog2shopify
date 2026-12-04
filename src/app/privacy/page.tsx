@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AnalyticsChoice } from "@/components/AnalyticsConsent";
 import LegalLayout, { CONTACT_EMAIL } from "@/components/LegalLayout";
 
 export const metadata: Metadata = {
@@ -12,7 +13,7 @@ export default function PrivacyPage() {
     <LegalLayout
       eyebrow="Legal"
       title="Privacy Policy"
-      updatedAt="2026-12-03"
+      updatedAt="2026-12-04"
     >
       <section className="space-y-2">
         <h2 className={H2}>1. No Account Required</h2>
@@ -57,6 +58,11 @@ export default function PrivacyPage() {
             in a short period. These counters expire within 24 hours.
           </li>
           <li>
+            <strong>Your analytics choice:</strong> If you accept, decline,
+            or switch Google Analytics off, that choice is saved in your
+            browser&apos;s local storage.
+          </li>
+          <li>
             <strong>Usage totals:</strong> We may keep daily totals of events,
             such as the number of previews run, for up to 90 days. They contain
             no IP addresses or file data.
@@ -81,14 +87,47 @@ export default function PrivacyPage() {
           <li>
             <strong>Vercel:</strong> Hosts the web application and serverless
             API infrastructure, and provides Vercel Web Analytics: cookie-free
-            page-view statistics such as pages visited, referrer, country, and
-            device type.
+            statistics such as pages visited, referrer, country, device type,
+            and usage events like preview and checkout steps.
+          </li>
+          <li>
+            <strong>Google Analytics:</strong> Measures how the site is used.
+            See section 5.
           </li>
         </ul>
       </section>
 
+      <section id="analytics" className="space-y-2">
+        <h2 className={H2}>5. Analytics and Cookies</h2>
+        <p>
+          We use Google Analytics 4. It sets cookies (<code>_ga</code> and{" "}
+          <code>_ga_*</code>, lasting up to two years) and sends Google
+          information about your visit: pages viewed, referrer, approximate
+          location, device and browser, and usage events such as preview and
+          checkout steps. Events can include counts, file size, and for a
+          purchase the amount and checkout ID. They never include your
+          file&apos;s contents or name. Google explains its handling of this
+          data in its{" "}
+          <a
+            href="https://policies.google.com/technologies/partner-sites"
+            className="text-[#17483A] underline"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            partner sites notice
+          </a>
+          .
+        </p>
+        <p>
+          If your device is set to a European time zone, Google Analytics is not
+          loaded unless you accept it. Elsewhere it is on until you turn it off.
+          You can change this here at any time.
+        </p>
+        <AnalyticsChoice />
+      </section>
+
       <section className="space-y-2">
-        <h2 className={H2}>5. Contact</h2>
+        <h2 className={H2}>6. Contact</h2>
         <p>
           If you have any privacy questions or data inquiries, please email{" "}
           <a

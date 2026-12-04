@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Mono, IBM_Plex_Sans, IBM_Plex_Serif } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
-import { GoogleAnalytics } from "@next/third-parties/google";
-import { GA_ID } from "@/lib/analytics";
+import AnalyticsConsent from "@/components/AnalyticsConsent";
 import "./globals.css";
 
 const plexSans = IBM_Plex_Sans({
@@ -70,8 +69,8 @@ export default function RootLayout({
       <body className="min-h-screen bg-[#FAF8F4] text-[#16181A] antialiased selection:bg-[#17483A]/15 selection:text-[#17483A]">
         {children}
         <Analytics />
+        <AnalyticsConsent />
       </body>
-      {GA_ID ? <GoogleAnalytics gaId={GA_ID} /> : null}
     </html>
   );
 }
