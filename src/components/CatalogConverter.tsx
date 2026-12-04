@@ -1347,6 +1347,11 @@ export default function CatalogConverter({
             Matching colors &amp; sizes, preserving leading-zero SKUs, and
             checking tiered wholesale prices.
           </p>
+          {isDownloadingFull && (
+            <p className="mt-3 text-xs font-medium text-[#16181A]">
+              Large or dense files can take a few minutes. Keep this tab open.
+            </p>
+          )}
         </div>
       )}
 

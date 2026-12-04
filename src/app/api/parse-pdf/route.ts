@@ -19,7 +19,8 @@ import {
 import { countEvent } from "@/lib/metrics";
 import { parseChunkManifest } from "@/lib/unlockBinding";
 
-export const maxDuration = 60;
+// A dense 8-page chunk can need well over a minute; 300s is the Hobby plan max.
+export const maxDuration = 300;
 
 // Per-HTTP-request payload guard (large files up to 25MB are pre-chunked client-side into <3.6MB slices)
 const MAX_SINGLE_REQUEST_BYTES = Math.floor(4.3 * 1024 * 1024);

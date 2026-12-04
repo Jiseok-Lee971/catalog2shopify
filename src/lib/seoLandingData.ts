@@ -123,7 +123,7 @@ export const SEO_LANDING_PAGES: Record<string, SeoLandingConfig> = {
     ],
     heroTitle: "Turn supplier invoices & POs into draft Shopify products.",
     heroSubtitle:
-      "Strips out shipping fees and invoice clutter, groups variants, and builds a Shopify-ready CSV in seconds.",
+      "Strips out shipping fees and invoice clutter, groups variants, and builds a Shopify-ready CSV.",
     defaultPlatform: "shopify",
     eyebrow: "Invoices & Purchase Orders",
     sectionHeading: "Onboard new inventory straight from your supplier invoice",
