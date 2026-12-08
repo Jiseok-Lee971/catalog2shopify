@@ -9,7 +9,8 @@
     "lint": "eslint",
     "test:csv": "node --experimental-strip-types src/lib/toShopifyCsv.test.ts",
     "test:unlock": "node --experimental-strip-types src/lib/pendingUnlock.test.ts",
-    "test:consent": "node --experimental-strip-types src/lib/consent.test.ts"
+    "test:consent": "node --experimental-strip-types src/lib/consent.test.ts",
+    "test:check": "node --experimental-strip-types src/lib/shopifyCsvCheck.test.ts"
   },
   "dependencies": {
     "@ai-sdk/google": "latest",

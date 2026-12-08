@@ -81,6 +81,10 @@ const CONVERTER_LINKS: NavLink[] = [
   { href: "/pdf-to-woocommerce-csv", label: "PDF to WooCommerce" },
 ];
 
+const TOOL_LINKS: NavLink[] = [
+  { href: "/shopify-csv-checker", label: "Shopify CSV checker" },
+];
+
 const GUIDE_LINKS: NavLink[] = GUIDES.map((guide) => ({
   href: `/guides/${guide.slug}`,
   label: guide.label,
@@ -111,6 +115,18 @@ export function SiteFooter() {
           <nav aria-label="Converters" className="flex flex-col gap-2.5">
             <span className="text-[13px] font-semibold text-[#16181A]">Converters</span>
             {CONVERTER_LINKS.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                className="text-[#5F6468] transition hover:text-[#16181A]"
+              >
+                {link.label}
+              </Link>
+            ))}
+          </nav>
+          <nav aria-label="Free tools" className="flex flex-col gap-2.5">
+            <span className="text-[13px] font-semibold text-[#16181A]">Free tools</span>
+            {TOOL_LINKS.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}

@@ -55,6 +55,13 @@ export default function BarcodeLeadingZerosGuide() {
         code with its zeros, the file is fine, even if Excel displays it
         differently.
       </p>
+      <p>
+        Or drop the file into our free{" "}
+        <Link href="/shopify-csv-checker">Shopify CSV checker</Link>. It flags
+        barcodes that lost their zeros or turned into scientific notation, and
+        puts the zeros back where the check digit confirms the full code. The
+        file stays in your browser.
+      </p>
 
       <h2>Three ways to edit the CSV without losing zeros</h2>
       <h3>1. Don&apos;t round-trip the file through Excel</h3>

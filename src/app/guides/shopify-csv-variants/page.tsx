@@ -123,6 +123,13 @@ export default function ShopifyCsvVariantsGuide() {
         </li>
       </ul>
 
+      <p>
+        To catch these before you import, run the file through our free{" "}
+        <Link href="/shopify-csv-checker">Shopify CSV checker</Link>. It
+        reports split handles, missing option values and duplicate variants
+        line by line.
+      </p>
+
       <GuideNote>
         <p>
           <strong>Import as Draft first.</strong> Set Status to{" "}
