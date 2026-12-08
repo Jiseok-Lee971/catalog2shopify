@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import CatalogConverter from "@/components/CatalogConverter";
 import ScrollReveal from "@/components/ScrollReveal";
 import SampleProducts from "@/components/SampleProducts";
@@ -18,7 +19,13 @@ import {
   PricingSection,
   WhyNotGenericAi,
 } from "@/components/TrustSections";
+import { SITE_URL } from "@/lib/guides";
 import { isPolarConfigured } from "@/lib/polar";
+
+// Declared here rather than in the root layout, so other pages don't inherit it.
+export const metadata: Metadata = {
+  alternates: { canonical: SITE_URL },
+};
 
 export const dynamic = "force-dynamic";
 

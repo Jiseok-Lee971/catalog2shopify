@@ -37,9 +37,6 @@ export const metadata: Metadata = {
     "Shopify CSV converter",
     "convert PDF to Shopify products",
   ],
-  alternates: {
-    canonical: "https://www.catalogtocsv.com",
-  },
   openGraph: {
     type: "website",
     url: "https://www.catalogtocsv.com",

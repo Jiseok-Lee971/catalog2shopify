@@ -338,6 +338,15 @@ function mergeTags(productTags: string[] | undefined, extraTags?: string): strin
   return merged.join(", ");
 }
 
+/** Serializes rows as CSV with a UTF-8 BOM (\uFEFF) for Excel & Shopify import compatibility. */
+function rowsToCsv(rows: string[][]): string {
+  const csvBody = rows
+    .map((row) => row.map((cell) => escapeCsvCell(cell)).join(","))
+    .join("\r\n");
+
+  return `\uFEFF${csvBody}`;
+}
+
 /**
  * Converts structured CatalogExtraction JSON into a Shopify-compliant CSV string
  * with UTF-8 BOM (\uFEFF) for Excel & Shopify import compatibility.
@@ -346,6 +355,14 @@ export function convertToShopifyCsv(
   catalog: EditableCatalogExtraction,
   options: ShopifyCsvOptions = {}
 ): string {
+  return rowsToCsv(buildShopifyCsvRows(catalog, options));
+}
+
+/** The Shopify product CSV as rows of cells, header row first. */
+export function buildShopifyCsvRows(
+  catalog: EditableCatalogExtraction,
+  options: ShopifyCsvOptions = {}
+): string[][] {
   const markupMultiplier =
     typeof options.markupMultiplier === "number" &&
     Number.isFinite(options.markupMultiplier) &&
@@ -463,11 +480,7 @@ export function convertToShopifyCsv(
     });
   });
 
-  const csvBody = rows
-    .map((row) => row.map((cell) => escapeCsvCell(cell)).join(","))
-    .join("\r\n");
-
-  return `\uFEFF${csvBody}`;
+  return rows;
 }
 
 /**
@@ -478,6 +491,14 @@ export function convertToWooCommerceCsv(
   catalog: EditableCatalogExtraction,
   options: ShopifyCsvOptions = {}
 ): string {
+  return rowsToCsv(buildWooCommerceCsvRows(catalog, options));
+}
+
+/** The WooCommerce product CSV as rows of cells, header row first. */
+export function buildWooCommerceCsvRows(
+  catalog: EditableCatalogExtraction,
+  options: ShopifyCsvOptions = {}
+): string[][] {
   const markupMultiplier =
     typeof options.markupMultiplier === "number" &&
     Number.isFinite(options.markupMultiplier) &&
@@ -668,9 +689,5 @@ export function convertToWooCommerceCsv(
     });
   });
 
-  const csvBody = rows
-    .map((row) => row.map((cell) => escapeCsvCell(cell)).join(","))
-    .join("\r\n");
-
-  return `\uFEFF${csvBody}`;
+  return rows;
 }

@@ -3,6 +3,7 @@ import LegalLayout, { CONTACT_EMAIL } from "@/components/LegalLayout";
 
 export const metadata: Metadata = {
   title: "Terms of Service — CatalogToCSV",
+  alternates: { canonical: "/terms" },
 };
 
 export default function TermsPage() {

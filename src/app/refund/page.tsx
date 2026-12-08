@@ -3,6 +3,7 @@ import LegalLayout, { CONTACT_EMAIL } from "@/components/LegalLayout";
 
 export const metadata: Metadata = {
   title: "Refund Policy — CatalogToCSV",
+  alternates: { canonical: "/refund" },
 };
 
 export default function RefundPage() {

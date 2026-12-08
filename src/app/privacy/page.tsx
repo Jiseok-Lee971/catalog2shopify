@@ -4,6 +4,7 @@ import LegalLayout, { CONTACT_EMAIL } from "@/components/LegalLayout";
 
 export const metadata: Metadata = {
   title: "Privacy Policy — CatalogToCSV",
+  alternates: { canonical: "/privacy" },
 };
 
 const H2 = "text-[17px] font-semibold tracking-[-0.01em] text-[#16181A]";
